@@ -670,7 +670,7 @@
   "views": 3,
   "likes": 0,
   "comments": 0,
-  "score": 1.5
+  "score": 0.8
  },
  {
   "date": "20261127-2150",
@@ -684,6 +684,27 @@
   },
   "voice": "edge",
   "youtube": "eVt5sQBac08",
-  "file": "short-20261127-2150.mp4"
+  "file": "short-20261127-2150.mp4",
+  "views": 2,
+  "likes": 0,
+  "comments": 0,
+  "score": 1.2
+ },
+ {
+  "date": "20261129-1437",
+  "kind": "long",
+  "format": "series:Bhootiya Haveli",
+  "title": "Bhootiya Haveli Episode 2 | 3:17 AM का डरावना सच और गायब होता आरव 😱",
+  "seconds": 653.0,
+  "pictures": {
+   "reused": 28,
+   "pollinations": 30
+  },
+  "voice": "edge",
+  "youtube": "zr2gtFRwzLA",
+  "file": "long-20261129-1437.mp4",
+  "series": "Bhootiya Haveli",
+  "episode": 2,
+  "recap": "In Episode 2, Rajesh saves Aarav from the sealed door, uncovering a hidden cellar and the haveli's dark 1974 ritualistic past. The episode ends with the family locked in the basement as the shadow entity corners Aarav."
  }
 ]
