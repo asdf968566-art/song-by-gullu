@@ -478,7 +478,7 @@
   "views": 2,
   "likes": 1,
   "comments": 0,
-  "score": 0.9
+  "score": 0.8
  },
  {
   "date": "20261108-1230",
@@ -670,7 +670,7 @@
   "views": 3,
   "likes": 0,
   "comments": 0,
-  "score": 0.6
+  "score": 0.3
  },
  {
   "date": "20261127-2150",
@@ -688,7 +688,7 @@
   "views": 2,
   "likes": 0,
   "comments": 0,
-  "score": 0.6
+  "score": 0.3
  },
  {
   "date": "20261129-1437",
@@ -722,6 +722,23 @@
   },
   "voice": "edge",
   "youtube": "EHG-XDevQpk",
-  "file": "short-20261201-0323.mp4"
+  "file": "short-20261201-0323.mp4",
+  "views": 0,
+  "likes": 0,
+  "comments": 0,
+  "score": 0.0
+ },
+ {
+  "date": "20261204-2126",
+  "kind": "short",
+  "format": "Indian folk horror: chudail, bhoot, pishach, daayan or a cursed well / tree from village stories",
+  "title": "कुएँ का खौफनाक पिशाच 😱 | Indian Folk Horror #shorts",
+  "seconds": 48.3,
+  "pictures": {
+   "pollinations": 9
+  },
+  "voice": "edge",
+  "youtube": "6eHsmP_fpbw",
+  "file": "short-20261204-2126.mp4"
  }
 ]
