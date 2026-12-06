@@ -478,7 +478,7 @@
   "views": 2,
   "likes": 1,
   "comments": 0,
-  "score": 0.8
+  "score": 0.7
  },
  {
   "date": "20261108-1230",
@@ -688,7 +688,7 @@
   "views": 2,
   "likes": 0,
   "comments": 0,
-  "score": 0.3
+  "score": 0.2
  },
  {
   "date": "20261129-1437",
@@ -739,6 +739,24 @@
   },
   "voice": "edge",
   "youtube": "6eHsmP_fpbw",
-  "file": "short-20261204-2126.mp4"
+  "file": "short-20261204-2126.mp4",
+  "views": 0,
+  "likes": 0,
+  "comments": 0,
+  "score": 0.0
+ },
+ {
+  "date": "20261206-1402",
+  "kind": "long",
+  "format": "trend",
+  "title": "शापित आर्केड: 90s की वो खौफनाक गेमिंग मशीन 🕹️😱 | AI Horror Thriller",
+  "seconds": 632.7,
+  "pictures": {
+   "pollinations": 40,
+   "reused": 18
+  },
+  "voice": "edge",
+  "youtube": "kRd5QvXu8H8",
+  "file": "long-20261206-1402.mp4"
  }
 ]
