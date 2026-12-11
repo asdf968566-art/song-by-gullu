@@ -1,8 +1,8 @@
 package com.sangeet.player.playback
 
-import android.os.Build
-import android.media.audiofx.DynamicsProcessing
 import android.content.Context
+import androidx.annotation.OptIn
+import androidx.media3.common.util.UnstableApi
 import android.media.audiofx.BassBoost
 import android.media.audiofx.Equalizer
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,17 +20,24 @@ data class EqState(
     val presets: List<String> = emptyList(),
     val preset: Int = -1,
     val bassBoost: Int = 0,
-    /** Same loudness for every song (quiet old songs louder, loud new ones softer). */
-    val normalize: Boolean = false,
+    /** Same loudness for every song (quiet old songs louder, loud new ones softer). On by default. */
+    val normalize: Boolean = true,
 )
 
-/** Android ka built-in equalizer + bass boost, player ke audio session pe. */
+/** Android ka built-in equalizer + bass boost, player ke audio session pe, and the volume leveller. */
+@OptIn(UnstableApi::class)
 class EqualizerManager(context: Context) {
     private val prefs = context.getSharedPreferences("equalizer", Context.MODE_PRIVATE)
     private var eq: Equalizer? = null
     private var bass: BassBoost? = null
-    private var dynamics: DynamicsProcessing? = null
-    private val _state = MutableStateFlow(EqState(enabled = prefs.getBoolean("enabled", false), normalize = prefs.getBoolean("normalize", false)))
+    // "normalize" was off by default before Dec 11 (owner: songs should level by themselves), so the setting has a
+    // new key that is on until the listener turns it off.
+    private val _state = MutableStateFlow(EqState(enabled = prefs.getBoolean("enabled", false), normalize = prefs.getBoolean(NORMALIZE, true)))
+
+    /** Volume levelling inside the player (PlaybackService puts it in ExoPlayer's audio chain). */
+    val leveler = LoudnessLeveler(context.getSharedPreferences("loudness", Context.MODE_PRIVATE)).also {
+        it.enabled = _state.value.normalize
+    }
     val state: StateFlow<EqState> = _state.asStateFlow()
 
     fun attach(sessionId: Int) {
@@ -58,8 +65,6 @@ class EqualizerManager(context: Context) {
                 it.setEnabled(_state.value.enabled)
             }
             bass = bb
-
-            dynamics = runCatching { makeNormalizer(sessionId) }.getOrNull()
 
             _state.value = _state.value.copy(
                 available = true,
@@ -96,29 +101,9 @@ class EqualizerManager(context: Context) {
     }
 
     fun setNormalize(on: Boolean) {
-        prefs.edit().putBoolean("normalize", on).apply()
-        runCatching { dynamics?.enabled = on }
+        prefs.edit().putBoolean(NORMALIZE, on).apply()
+        leveler.enabled = on
         _state.value = _state.value.copy(normalize = on)
-    }
-
-    /**
-     * Volume leveller: a gentle compressor lifts quiet songs and a limiter stops loud ones from clipping.
-     * Uses Android's DynamicsProcessing (Android 9+), so no extra library and almost no battery.
-     */
-    private fun makeNormalizer(sessionId: Int): DynamicsProcessing? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return null
-        val cfg = DynamicsProcessing.Config.Builder(
-            DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION, 2,
-            false, 0, // pre-EQ
-            true, 1, // one-band compressor
-            false, 0, // post-EQ
-            true, // limiter
-        ).build()
-        val dp = DynamicsProcessing(0, sessionId, cfg)
-        dp.setMbcBandAllChannelsTo(0, DynamicsProcessing.MbcBand(true, 20_000f, 5f, 150f, 3f, -28f, 8f, -90f, 1f, 0f, 9f))
-        dp.setLimiterAllChannelsTo(DynamicsProcessing.Limiter(true, true, 0, 1f, 60f, 10f, -1.5f, 0f))
-        dp.enabled = _state.value.normalize
-        return dp
     }
 
     fun setBassBoost(strength: Int) {
@@ -134,9 +119,11 @@ class EqualizerManager(context: Context) {
     private fun release() {
         runCatching { eq?.release() }
         runCatching { bass?.release() }
-        runCatching { dynamics?.release() }
         eq = null
         bass = null
-        dynamics = null
+    }
+
+    private companion object {
+        const val NORMALIZE = "normalize_v2"
     }
 }

@@ -803,6 +803,22 @@ request the owner made, in order.
   - Log `download start: <id> (N at once)`. UI walk: "Supermix: Download all runs a few at a time" (≤ 5 at once).
   - Probably also behind the daily CI failures "Download 2 minute mein poora nahi hua" (Nov 24 – Dec 9): on a fresh
     emulator Smart downloads started many songs at once next to the test's download.
+- **Same volume for every song** (Dec 11, owner: "kuch gaano me volume km hota hai kuch me jyada … auto adjust hona
+  chaiye"). Android only.
+  - Before: "Normalize volume" was off by default, and it was Android's DynamicsProcessing (a fast compressor that
+    pumped the volume and isn't there on some phones). The EQ never levels volume.
+  - Now `playback/LoudnessLeveler.kt`, an ExoPlayer `BaseAudioProcessor` put into the audio sink by PlaybackService
+    (`DefaultRenderersFactory.buildAudioSink` → `DefaultAudioSink.Builder.setAudioProcessors`, so skip silence /
+    speed still work). It measures loudness like EBU R128 (K-weighting, 400 ms blocks, absolute + relative gate) and
+    moves the gain to −14 LUFS (cut ≤ 12 dB, boost ≤ 6 dB), fast in a song's first 8 s and then ≤ 1 dB/s; a soft
+    limiter above −1 dBFS. `songKey` = the media id (set in `onMediaItemTransition`); after 20 s of sound the gain is
+    saved in SharedPreferences `loudness`, so a song heard before starts at its level at once. Log
+    `loudness: <id> X LUFS, gain ±Y dB`.
+  - Setting key is now `normalize_v2` (default on, so everyone gets it once). `EqualizerManager.leveler`.
+  - Checked locally (kotlinc + media3 sources, ffmpeg pink-noise songs at −9.7 / −14 / −22 LUFS): out −14.1 / −14.0 /
+    −16.0 (−22 needs more than the +6 dB cap), a repeat starts at its level, peaks ≤ 0 dBFS.
+  - UI walk: "Volume: songs are levelled (Normalize volume)" (Supermix Play, 35 s, Next → a `loudness:` line).
+  - Note: Build APK runs on push only for `main` and `claude/**` branches; other branches need workflow_dispatch.
 - **YouTube Shorts channel** (Oct 20, owner sent reels about "faceless" AI YouTube channels: "saare viral video dekh
   … cartoon, motion video, ai made movie … bna aur upload kar … monotize krwa"; "upload bhi tu kr, permission de
   dunga"; then "sirf shorts nhi, full movie, cartoon, ramayan, mahabharat"). Not part of the apps:
