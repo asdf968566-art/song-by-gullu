@@ -248,7 +248,8 @@ class DownloadWorker(appContext: Context, params: WorkerParameters) : CoroutineW
             cancelNotification()
             if (isStopped) {
                 // Android stopped the job (time limit, no internet...): WorkManager runs it again later. Not a failure.
-                dao.updateState(trackId, DownloadState.QUEUED.name, 0)
+                // The job is being cancelled, so the row is written outside the cancellation.
+                withContext(kotlinx.coroutines.NonCancellable) { dao.updateState(trackId, DownloadState.QUEUED.name, 0) }
                 return Result.retry()
             }
             android.util.Log.w("Sangeet", "download failed (try ${runAttemptCount + 1}): ${track.title}: ${e.message}")

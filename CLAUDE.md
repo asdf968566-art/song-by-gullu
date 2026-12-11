@@ -790,6 +790,19 @@ request the owner made, in order.
       audio/ogg.
     - Ringtones of Opus songs are cut into .ogg on Android 10+ for the same reason (Vorbis and Android 8–9 stay
       .webm).
+- **Playlist downloads stuck** (Dec 11, owner's screenshot: "1 saved • 369 in progress", every song at 1–7%;
+  a single song downloaded fine). Android only.
+  - Cause: every song is its own WorkManager job (`DownloadWorker`, a CoroutineWorker), and WorkManager ran all of
+    them at once, so 369 downloads shared the internet.
+  - Fix (`data/download/Downloads.kt`): `download(track, bulk)`; `downloadAll` (playlist / album "Download all",
+    "Retry all") and `SmartDownloads` pass `bulk = true`. The worker waits for a place first: `BULK_AT_ONCE` = 3 for
+    list downloads, `SINGLE_AT_ONCE` = 2 for a song downloaded on its own (so it never waits behind a playlist).
+    Waiting songs stay QUEUED ("Waiting" on the Downloads screen); the stream link is asked for after the wait.
+  - `DownloadDao.requeueRunning()` on start sets rows left "DOWNLOADING" back to QUEUED. A job Android stops
+    (`isStopped`) is retried and not counted as a failed try.
+  - Log `download start: <id> (N at once)`. UI walk: "Supermix: Download all runs a few at a time" (≤ 5 at once).
+  - Probably also behind the daily CI failures "Download 2 minute mein poora nahi hua" (Nov 24 – Dec 9): on a fresh
+    emulator Smart downloads started many songs at once next to the test's download.
 - **YouTube Shorts channel** (Oct 20, owner sent reels about "faceless" AI YouTube channels: "saare viral video dekh
   … cartoon, motion video, ai made movie … bna aur upload kar … monotize krwa"; "upload bhi tu kr, permission de
   dunga"; then "sirf shorts nhi, full movie, cartoon, ramayan, mahabharat"). Not part of the apps:
