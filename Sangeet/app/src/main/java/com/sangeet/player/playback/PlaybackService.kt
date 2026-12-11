@@ -26,6 +26,11 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultLoadControl
+import android.content.Context
+import androidx.media3.common.audio.AudioProcessor
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaSession
@@ -62,7 +67,17 @@ class PlaybackService : MediaLibraryService() {
         super.onCreate()
         val container = (application as SangeetApplication).container
 
-        val player = ExoPlayer.Builder(this)
+        // "Normalize volume" runs inside the player's own audio chain (LoudnessLeveler), so it works on every phone.
+        val leveler = container.equalizer.leveler
+        val renderers = object : DefaultRenderersFactory(this) {
+            override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink =
+                DefaultAudioSink.Builder(context)
+                    .setEnableFloatOutput(enableFloatOutput)
+                    .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                    .setAudioProcessors(arrayOf<AudioProcessor>(leveler))
+                    .build()
+        }
+        val player = ExoPlayer.Builder(this, renderers)
             // A short internet drop is tried again for a while before it counts as an error (report #41).
             .setMediaSourceFactory(
                 DefaultMediaSourceFactory(container.dataSourceFactory)
@@ -98,6 +113,7 @@ class PlaybackService : MediaLibraryService() {
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 netLostAt = 0L
+                leveler.songKey = mediaItem?.mediaId
                 val id = mediaItem?.mediaId ?: return
                 container.recommendations.markSeen(listOf(id))
                 scope.launch { container.library.find(id)?.let { container.library.recordPlay(it) } }

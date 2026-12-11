@@ -970,6 +970,36 @@ def main():
         m = re.search(r"(\d+) songs", (head or {}).get("text", ""))
         return bool(m) and int(m.group(1)) >= 10, (head or {}).get("text", "no header")
     step("Home: open My Supermix", open_supermix, supermix_page)
+    # Dec 11 (owner): "Download all" on a 369-song playlist started every song at once, each stuck at a few
+    # percent. Now only a few run at a time and the rest wait their turn.
+    def download_mix():
+        adb("logcat", "-c")
+        if not tap("Download all", wait=2):
+            return False
+        time.sleep(25)
+        return True
+    def few_at_once():
+        counts = [int(n) for n in re.findall(r"download start: .*?\((\d+) at once\)", adb("logcat", "-d"))]
+        if not counts:
+            return False, "no 'download start' line after 25 s"
+        return max(counts) <= 5, f"{len(counts)} started, at most {max(counts)} at once"
+    step("Supermix: Download all runs a few at a time", download_mix, few_at_once)
+    # Dec 11 (owner): some songs quiet, some loud. "Normalize volume" (on by default) measures each song's loudness
+    # and remembers the gain it needed; the log line comes when the song changes after 20 s of sound.
+    def play_mix_and_next():
+        adb("logcat", "-c")
+        if not tap("Play", wait=2):
+            return False
+        time.sleep(35)
+        sh("input keyevent KEYCODE_MEDIA_NEXT")
+        time.sleep(6)
+        return True
+    def leveled():
+        lines = [l.split("loudness:", 1)[1].strip() for l in adb("logcat", "-d").splitlines() if "Sangeet" in l and "loudness:" in l]
+        if not lines:
+            return False, "no 'loudness:' line after 35 s of a song and Next"
+        return True, lines[-1][:200]
+    step("Volume: songs are levelled (Normalize volume)", play_mix_and_next, leveled)
     back()
 
     # ---------------------------------------------------------------- themes: Liquid Glass on every page
