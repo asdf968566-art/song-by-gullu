@@ -198,6 +198,10 @@ interface DownloadDao {
 
     @Query("DELETE FROM downloads WHERE trackId = :trackId")
     suspend fun delete(trackId: String)
+
+    /** Downloads that were running when the app last stopped: nothing runs at start, so they wait again. */
+    @Query("UPDATE downloads SET state = 'QUEUED', progress = 0 WHERE state = 'DOWNLOADING'")
+    suspend fun requeueRunning(): Int
 }
 
 @Dao

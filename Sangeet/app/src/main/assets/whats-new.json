@@ -1,5 +1,16 @@
 [
   {
+    "date": "2026-12-11",
+    "title": "Faster playlist downloads",
+    "items": [
+      {
+        "on": "android",
+        "type": "fix",
+        "text": "Playlist downloads stuck at a few percent"
+      }
+    ]
+  },
+  {
     "date": "2026-11-05",
     "title": "Covers on saved songs",
     "items": [

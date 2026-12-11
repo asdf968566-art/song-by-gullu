@@ -970,6 +970,20 @@ def main():
         m = re.search(r"(\d+) songs", (head or {}).get("text", ""))
         return bool(m) and int(m.group(1)) >= 10, (head or {}).get("text", "no header")
     step("Home: open My Supermix", open_supermix, supermix_page)
+    # Dec 11 (owner): "Download all" on a 369-song playlist started every song at once, each stuck at a few
+    # percent. Now only a few run at a time and the rest wait their turn.
+    def download_mix():
+        adb("logcat", "-c")
+        if not tap("Download all", wait=2):
+            return False
+        time.sleep(25)
+        return True
+    def few_at_once():
+        counts = [int(n) for n in re.findall(r"download start: .*?\((\d+) at once\)", adb("logcat", "-d"))]
+        if not counts:
+            return False, "no 'download start' line after 25 s"
+        return max(counts) <= 5, f"{len(counts)} started, at most {max(counts)} at once"
+    step("Supermix: Download all runs a few at a time", download_mix, few_at_once)
     back()
 
     # ---------------------------------------------------------------- themes: Liquid Glass on every page
