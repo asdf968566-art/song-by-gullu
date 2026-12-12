@@ -25,6 +25,11 @@
       },
       {
         "on": "android",
+        "type": "fix",
+        "text": "Downloads no longer stuck on Waiting"
+      },
+      {
+        "on": "android",
         "type": "new",
         "text": "Confirm before cancelling a download"
       },

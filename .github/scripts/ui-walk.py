@@ -991,6 +991,19 @@ def main():
             return False, "no 'download start' line after 25 s"
         return max(counts) <= 5, f"{len(counts)} started, at most {max(counts)} at once"
     step("Supermix: Download all runs a few at a time", download_mix, few_at_once)
+    # Dec 12 (LAVA tester): songs stayed "Waiting". One queue job now downloads them, also with the app closed.
+    def leave_app():
+        sh("input keyevent KEYCODE_HOME")
+        time.sleep(75)
+        sh(f"am start -W -n {PKG}/.MainActivity")
+        time.sleep(3)
+        return True
+    def went_on():
+        log = adb("logcat", "-d")
+        done = len(re.findall(r"Sangeet\s*:\s*download done:", log))
+        started = len(re.findall(r"Sangeet\s*:\s*download start:", log))
+        return done >= 2, f"with the app closed for 75 s: {started} started, {done} done"
+    step("Downloads go on with the app closed", leave_app, went_on)
     # Dec 12 (owner): cancelling a download asks first. Keep → still downloading; Cancel all → nothing in progress.
     def cancel_asks():
         if not go_tab("Your Library") or not open_downloads():

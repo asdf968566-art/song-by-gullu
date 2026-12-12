@@ -803,6 +803,14 @@ request the owner made, in order.
     "Retry all") and `SmartDownloads` pass `bulk = true`. The worker waits for a place first: `BULK_AT_ONCE` = 3 for
     list downloads, `SINGLE_AT_ONCE` = 2 for a song downloaded on its own (so it never waits behind a playlist).
     Waiting songs stay QUEUED ("Waiting" on the Downloads screen); the stream link is asked for after the wait.
+  - Dec 12 (LAVA tester, owner: "saare download nhi hue, bs waiting aa rha hai"): the per-song jobs waiting for a
+    place never started on that phone (background limits, JobScheduler's job count / time limits). Now
+    `DownloadWorker` with `KEY_QUEUE` is ONE unique job ("download_queue", `DownloadRepository.kick`, KEEP from
+    start-up, APPEND_OR_REPLACE after adding songs): a foreground (dataSync) job that reads `dao.queued()` (oldest
+    first) every second and runs BULK_AT_ONCE list songs + SINGLE_AT_ONCE songs downloaded on their own (`priority`,
+    first), 3 tries each; losing the internet doesn't use a try (30 s offline → retry later). Cancelling cancels the
+    song's coroutine (`jobs`). Per-song jobs of older builds are cancelled on start (tag `downloads`). Logs
+    `download queue: …`. UI walk "Downloads go on with the app closed" (HOME for 75 s).
   - Dec 12 (owner): cancelling / deleting a download asks first ("Cancel download?" / "Delete download?", Keep), in
     the song menu and on the Downloads screen, which also has "Cancel all" (2+ in progress). UI walk "Downloads:
     cancelling asks first (Keep, Cancel all)".
