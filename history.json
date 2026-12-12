@@ -478,7 +478,7 @@
   "views": 2,
   "likes": 1,
   "comments": 0,
-  "score": 0.7
+  "score": 0.6
  },
  {
   "date": "20261108-1230",
@@ -547,7 +547,7 @@
   "views": 4,
   "likes": 0,
   "comments": 0,
-  "score": 0.2
+  "score": 0.1
  },
  {
   "date": "20261115-1325",
@@ -688,7 +688,7 @@
   "views": 2,
   "likes": 0,
   "comments": 0,
-  "score": 0.2
+  "score": 0.1
  },
  {
   "date": "20261129-1437",
@@ -776,10 +776,10 @@
   "voice": "edge",
   "youtube": "PU6JAIZUzmc",
   "file": "short-20261208-0247.mp4",
-  "views": 0,
-  "likes": 0,
+  "views": 1,
+  "likes": 1,
   "comments": 0,
-  "score": 0.0
+  "score": 5.1
  },
  {
   "date": "20261210-0350",
@@ -793,6 +793,24 @@
   },
   "voice": "edge",
   "youtube": "iV83tFM1qpc",
-  "file": "short-20261210-0350.mp4"
+  "file": "short-20261210-0350.mp4",
+  "views": 0,
+  "likes": 0,
+  "comments": 0,
+  "score": 0.0
+ },
+ {
+  "date": "20261212-0621",
+  "kind": "short",
+  "format": "AI mini movie: suspense / mystery with a shocking last line",
+  "title": "रात 2 बजे का खौफनाक रहस्य 🥶😱 | Winter Horror Story #shorts",
+  "seconds": 52.3,
+  "pictures": {
+   "pollinations": 9,
+   "reused": 1
+  },
+  "voice": "edge",
+  "youtube": "tJiQ5I0xSqY",
+  "file": "short-20261212-0621.mp4"
  }
 ]
