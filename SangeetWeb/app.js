@@ -495,8 +495,10 @@ const Artists = {
       // Song count weighs a lot: "arjit singh" (a mistagged name with 3 songs) means Arijit Singh.
       if (s) out.push([{ ...a, how }, s + Math.log10(a.n + 1) * 12]);
     }
-    // Typed a real name correctly: no look-alike names.
-    const list = out.some((x) => x[0].how === 'exact') ? out.filter((x) => x[0].how !== 'typo') : out;
+    // Typed a real name correctly: no look-alike names, unless the look-alike is a far bigger singer
+    // ("arjit singh" is also a mistagged name with a few songs; Arijit Singh still comes first).
+    const exact = out.find((x) => x[0].how === 'exact');
+    const list = exact ? out.filter((x) => x[0].how !== 'typo' || (x[0].n >= 100 && x[0].n >= 20 * exact[0].n)) : out;
     return list.sort((x, y) => y[1] - x[1]).slice(0, max).map((x) => x[0]);
   },
 };
@@ -598,6 +600,8 @@ const Tube = {
       .forEach(([k, v]) => u.searchParams.set(k, v));
     try {
       const d = await (await fetch(u)).json();
+      // The key's daily search quota is shared by everyone; when it's used up, say so instead of "No songs found".
+      this.busy = !!d.error && /quota|rate/i.test(JSON.stringify(d.error.errors || d.error.message || ''));
       return (d.items || []).map((o) => this.track(o.id.videoId, o.snippet)).filter(Boolean);
     } catch { return []; }
   },
@@ -1448,7 +1452,9 @@ function searchPage() {
         .map((t) => Catalog.match(t) || t) // in the catalog: show (and play) that one, it keeps playing in the background
         .filter((t) => !shown.has(norm(t.title)));
       if (my !== seq) return;
-      fill(ytBox, yt.length ? [h('div', { class: 'section' }, line ? '🎤 Songs with these lyrics' : 'From YouTube'), trackList(yt, true)] : shown.size ? [] : h('div', { class: 'empty' }, 'No songs found'));
+      fill(ytBox, yt.length ? [h('div', { class: 'section' }, line ? '🎤 Songs with these lyrics' : 'From YouTube'), trackList(yt, true)]
+        : Tube.busy ? h('div', { class: 'empty' }, shown.size ? 'YouTube search is busy today. Try again tomorrow.' : 'Not found here, and YouTube search is busy today. Try again tomorrow.')
+        : shown.size ? [] : h('div', { class: 'empty' }, 'No songs found'));
     };
     // Then the full catalog (lakhs of songs) and singers; YouTube only for what isn't there.
     ytTimer = setTimeout(async () => {

@@ -52,8 +52,14 @@ class JioSaavnSource : OnlineSource {
         songsFrom(call("search.getResults", "q" to query, "n" to "50", "p" to page.toString()))
 
     /** JioSaavn ki apni recommendations: is gaane ko sunne wale ye bhi sunte hain (users ke data se). */
-    suspend fun similar(songId: String): List<Track> =
-        songsFrom(call("reco.getreco", "pid" to songId))
+    suspend fun similar(songId: String): List<Track> {
+        // Since Dec 2026 the web context answers [] here; the android context answers {"<pid>": [songs]}.
+        val root = call("reco.getreco", "pid" to songId, ctx = "android")
+        val list = (root as? JsonObject)?.get(songId) as? JsonArray ?: (root as? JsonArray)
+        val songs = songsFrom(list).ifEmpty { songsFrom(call("reco.getreco", "pid" to songId)) }
+        android.util.Log.i("Sangeet", "reco: ${songs.size} similar songs for $songId")
+        return songs
+    }
 
     // ------------------------------------------------------------ online library (charts + playlists)
 
@@ -263,13 +269,13 @@ class JioSaavnSource : OnlineSource {
 
     // ------------------------------------------------------------ http + parsing
 
-    private suspend fun call(method: String, vararg params: Pair<String, String>, langs: List<String> = emptyList()): JsonElement? {
+    private suspend fun call(method: String, vararg params: Pair<String, String>, langs: List<String> = emptyList(), ctx: String = "web6dot0"): JsonElement? {
         val url = "https://www.jiosaavn.com/api.php".toHttpUrl().newBuilder()
             .addQueryParameter("__call", method)
             .addQueryParameter("_format", "json")
             .addQueryParameter("_marker", "0")
             .addQueryParameter("api_version", "4")
-            .addQueryParameter("ctx", "web6dot0")
+            .addQueryParameter("ctx", ctx)
             .apply { params.forEach { (k, v) -> addQueryParameter(k, v) } }
             .build()
         // JioSaavn bhasha cookie se samajhta hai (L=hindi,punjabi)
