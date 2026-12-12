@@ -819,6 +819,33 @@ request the owner made, in order.
     −16.0 (−22 needs more than the +6 dB cap), a repeat starts at its level, peaks ≤ 0 dBFS.
   - UI walk: "Volume: songs are levelled (Normalize volume)" (Supermix Play, 35 s, Next → a `loudness:` line).
   - Note: Build APK runs on push only for `main` and `claude/**` branches; other branches need workflow_dispatch.
+- **Full check of every feature, page and API** (Dec 12, owner: "saare feature, saare button, saare pages, saari api,
+  saare link … one by one"). How it was done, so it can be repeated:
+  - Android: main's emulator walk (build 398): 150 checks, all ✅; the only warning is Genius (lyrics-line search).
+  - APIs and links: a one-off workflow (`probe-all.yml` + `.github/scripts/probe-all.py` on the dev branch, then
+    removed; get it back from git history to run it again) called every outside service the apps use from CI: 65
+    checks. OK: JioSaavn (search, trending, charts, featured, singer page / more songs, albums, mood playlists,
+    lyrics, launch data, the decrypted 320 kbps stream, covers), YouTube watch page / thumbnails / iframe API,
+    suggestions, LRCLIB, lyrics.ovh, Gemini (key OK; `gemini-3.8-flash`, 503 "high demand" at times), LLM7 (only
+    `gemma4:31b` answers now; glm 401, DeepSeek 503, minimax 402), Radio Browser (3 servers, ~250 https stations) and a
+    stream, ntfy, restful-api.dev, abacus (android-users 9, web-users 9), Audius, the `latest` / `catalog` / `stats`
+    releases, the APK / AAB links, and every website file (data/*.json, movies, artists, community, whats-new).
+  - Website: a local Playwright walk (`SangeetWeb` served locally, `data/` from raw.githubusercontent gh-pages, a
+    stand-in tone for aac.saavncdn.com) tapped ~400 buttons / rows on all tabs, Now Playing and Settings: no JS errors.
+  - **Found and fixed:**
+    - JioSaavn's `reco.getreco` now answers `[]` to `ctx=web6dot0`; with `ctx=android` it answers
+      `{"<pid>": [songs]}` (same song format). `JioSaavnSource.similar` asks with `ctx = "android"` (new `call(ctx=)`),
+      falls back to the old call, and logs `reco: N similar songs for <id>`. Radio, For You's "more like this", Made for
+      you and the AI DJ use it. The walk's Bollywood radio step now also needs a `reco:` line with N > 0.
+    - Web artist search: "arjit singh" / "shreya goshal" are also real (mistagged) names with ~10 songs, so the
+      "exact name wins, no look-alikes" rule hid Arijit Singh / Shreya Ghoshal. A look-alike now stays when it has
+      ≥ 100 songs and ≥ 20× the exact one's (`Artists.find`).
+    - Web: when the built-in YouTube key's daily **search** quota is used up (HTTP 429 `quotaExceeded`; ~100 searches a
+      day shared by all web users and the YouTube channel workflow), search said "No songs found". Now `Tube.busy` →
+      "YouTube search is busy today. Try again tomorrow." Android isn't hit: a Data API error falls back to NewPipe.
+  - Still open (told the owner): Genius answers 403 (Cloudflare challenge) from CI, so the lyrics-line search can't be
+    checked there (may work from phones); `yt-servers.json` is empty (web "YouTube in background" falls back to the
+    iframe); no iPhone listening messages on ntfy in the last 12 h; the web play button's label stays "Play".
 - **YouTube Shorts channel** (Oct 20, owner sent reels about "faceless" AI YouTube channels: "saare viral video dekh
   … cartoon, motion video, ai made movie … bna aur upload kar … monotize krwa"; "upload bhi tu kr, permission de
   dunga"; then "sirf shorts nhi, full movie, cartoon, ramayan, mahabharat"). Not part of the apps:

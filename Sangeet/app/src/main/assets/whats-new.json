@@ -1,5 +1,26 @@
 [
   {
+    "date": "2026-12-12",
+    "title": "Better radio and singer search",
+    "items": [
+      {
+        "on": "android",
+        "type": "fix",
+        "text": "Radio plays more similar songs"
+      },
+      {
+        "on": "iphone",
+        "type": "fix",
+        "text": "Misspelled singer names found"
+      },
+      {
+        "on": "iphone",
+        "type": "fix",
+        "text": "Clear message when YouTube search is busy"
+      }
+    ]
+  },
+  {
     "date": "2026-12-11",
     "title": "Even volume and faster playlist downloads",
     "items": [

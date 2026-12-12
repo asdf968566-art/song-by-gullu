@@ -429,7 +429,14 @@ def main():
                 time.sleep(3)
             return False, f"no radio for '{word}' after 42 s; radio lines: {seen[-3:]}; now={now_title()}"
         return check
-    step("Search: a Bollywood song brings Hindi songs next", search_and_play("kesariya arijit", "kesariya"), radio_kind("hindi", "kesariya"))
+    def with_reco(check):
+        # The radio also asks JioSaavn for similar songs (reco.getreco); that answer must not be empty.
+        def both():
+            ok, note = check()
+            got = [int(m.group(1)) for m in re.finditer(r"\sSangeet\s*:\s*reco: (\d+) similar songs", adb("logcat", "-d"))]
+            return ok and bool(got) and max(got) > 0, f"{note}; JioSaavn similar songs: {got[-6:]}"
+        return both
+    step("Search: a Bollywood song brings Hindi songs next", search_and_play("kesariya arijit", "kesariya"), with_reco(radio_kind("hindi", "kesariya")))
     step("Search: a Pahadi song brings Pahadi songs next", search_and_play("narendra singh negi", "negi"), radio_kind("pahadi", "negi"))
 
     def lyric_line():
