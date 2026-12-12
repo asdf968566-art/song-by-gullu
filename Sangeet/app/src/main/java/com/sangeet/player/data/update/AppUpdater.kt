@@ -75,7 +75,7 @@ class AppUpdater(private val context: Context, private val settings: SettingsRep
 
     /** The newest update the background updater has downloaded (build, file), if it is newer than this app. */
     fun readyApk(): Pair<Int, File>? =
-        (dir.listFiles().orEmpty() + File(context.cacheDir, "updates").listFiles().orEmpty())
+        (dir.listFiles().orEmpty().toList() + File(context.cacheDir, "updates").listFiles().orEmpty().toList())
             .mapNotNull { f -> Regex("""Sangeet-(\d+)\.apk""").matchEntire(f.name)?.groupValues?.get(1)?.toIntOrNull()?.let { it to f } }
             .filter { (build, f) -> build > currentBuild && AutoUpdate.isNewerSangeet(context, f) }
             .maxByOrNull { it.first }

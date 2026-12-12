@@ -803,6 +803,9 @@ request the owner made, in order.
     "Retry all") and `SmartDownloads` pass `bulk = true`. The worker waits for a place first: `BULK_AT_ONCE` = 3 for
     list downloads, `SINGLE_AT_ONCE` = 2 for a song downloaded on its own (so it never waits behind a playlist).
     Waiting songs stay QUEUED ("Waiting" on the Downloads screen); the stream link is asked for after the wait.
+  - Dec 12 (owner): cancelling / deleting a download asks first ("Cancel download?" / "Delete download?", Keep), in
+    the song menu and on the Downloads screen, which also has "Cancel all" (2+ in progress). UI walk "Downloads:
+    cancelling asks first (Keep, Cancel all)".
   - `DownloadDao.requeueRunning()` on start sets rows left "DOWNLOADING" back to QUEUED. A job Android stops
     (`isStopped`) is retried and not counted as a failed try.
   - Log `download start: <id> (N at once)`. UI walk: "Supermix: Download all runs a few at a time" (≤ 5 at once).

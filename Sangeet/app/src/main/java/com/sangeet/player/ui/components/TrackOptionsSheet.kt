@@ -73,6 +73,23 @@ fun TrackOptionsSheet(
     val favorites by container.library.favoriteIds.collectAsStateWithLifecycle()
     val downloads by container.downloads.downloads.collectAsStateWithLifecycle()
     var showPlaylists by remember { mutableStateOf(false) }
+    // Owner, Dec 12: cancelling or deleting a download asks first. (title, text, yes)
+    var confirmDl by remember { mutableStateOf<Triple<String, String, String>?>(null) }
+    confirmDl?.let { (title, text, yes) ->
+        AlertDialog(
+            onDismissRequest = { confirmDl = null },
+            title = { Text(title) },
+            text = { Text(text) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDl = null
+                    container.scope.launch { container.downloads.remove(track.id) }
+                    onDismiss()
+                }) { Text(yes, color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { confirmDl = null }) { Text("Keep") } },
+        )
+    }
     var showRingtone by remember { mutableStateOf(false) }
     val spec = Sangeet.spec
     val liked = track.id in favorites
@@ -142,12 +159,10 @@ fun TrackOptionsSheet(
             if (track.source.isOnline) {
                 when (dl?.state) {
                     DownloadState.DONE -> SheetItem(Icons.Rounded.Delete, "Remove download") {
-                        container.scope.launch { container.downloads.remove(track.id) }
-                        onDismiss()
+                        confirmDl = Triple("Delete download?", "\"${track.title}\" will be deleted from this phone. You can download it again.", "Delete")
                     }
                     DownloadState.QUEUED, DownloadState.DOWNLOADING -> SheetItem(Icons.Rounded.DownloadDone, "Downloading… ${dl?.progress ?: 0}% (tap to cancel)") {
-                        container.scope.launch { container.downloads.remove(track.id) }
-                        onDismiss()
+                        confirmDl = Triple("Cancel download?", "\"${track.title}\" will stop downloading.", "Cancel download")
                     }
                     else -> SheetItem(Icons.Rounded.Download, "Download") {
                         // App-wide scope: the sheet closes right away, which would cancel its own scope's work.

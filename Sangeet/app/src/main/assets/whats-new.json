@@ -22,6 +22,16 @@
         "on": "android",
         "type": "fix",
         "text": "Update install button works"
+      },
+      {
+        "on": "android",
+        "type": "new",
+        "text": "Confirm before cancelling a download"
+      },
+      {
+        "on": "android",
+        "type": "new",
+        "text": "Cancel all downloads"
       }
     ]
   },

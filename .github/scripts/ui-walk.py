@@ -1008,6 +1008,31 @@ def main():
         return True, lines[-1][:200]
     step("Volume: songs are levelled (Normalize volume)", play_mix_and_next, leveled)
     back()
+    # Dec 12 (owner): cancelling a download asks first. Keep → still downloading; Cancel all → nothing in progress.
+    def cancel_asks():
+        if not go_tab("Your Library") or not open_downloads():
+            return False
+        if not tap("Cancel download", wait=2):
+            return False
+        asked = find("Cancel download?") is not None
+        tap("Keep", wait=2)
+        kept = find("Cancel download") is not None
+        if not tap("Cancel all", wait=2):
+            cancel_result[:] = [False, f"no Cancel all button (asked={asked}, kept={kept})"]
+            return True
+        asked_all = find("Cancel all downloads?") is not None
+        b = [n for n in nodes(dump()) if n["text"] == "Cancel all"]
+        if b:
+            n = max(b, key=lambda n: n["y"])  # the dialog's button, below the page's one
+            sh(f"input tap {n['x']} {n['y']}")
+            time.sleep(4)
+        top = find(" saved", contains=True)
+        ok = asked and kept and asked_all and "in progress" not in (top or {}).get("text", "")
+        cancel_result[:] = [ok, f"asked={asked}, kept={kept}, asked all={asked_all}, now: {(top or {}).get('text')}"]
+        return True
+    cancel_result = [False, "not run"]
+    step("Downloads: cancelling asks first (Keep, Cancel all)", cancel_asks, lambda: tuple(cancel_result))
+    back()
 
     # Owner, Dec 12: "update nhi ho rha click krne par". The "Sangeet update ready" notification now opens the app,
     # which shows the update dialog (here: up to date, or the newest release) instead of doing nothing.
