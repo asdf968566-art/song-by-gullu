@@ -110,6 +110,27 @@ def s_image():
     s, b, h, t = get(img, method="HEAD")
     return s == 200, f"HTTP {s} {urllib.parse.urlparse(img).netloc}"
 
+def s_reco_raw():
+    out = []
+    for ctx in ("web6dot0", "android", "wap6dot0"):
+        q = {"__call": "reco.getreco", "_format": "json", "_marker": "0", "api_version": "4", "ctx": ctx, "pid": "aRZbUYD7", "language": "hindi"}
+        s, b, h, t = get("https://www.jiosaavn.com/api.php?" + urllib.parse.urlencode(q), {"Cookie": "L=hindi; geo=IN"})
+        out.append(f"{ctx}:{s}:{b[:90]!r}")
+    q = {"__call": "webradio.createEntityStation", "_format": "json", "_marker": "0", "api_version": "4", "ctx": "android", "entity_id": '["aRZbUYD7"]', "entity_type": "queue"}
+    s, b, h, t = get("https://www.jiosaavn.com/api.php?" + urllib.parse.urlencode(q))
+    out.append(f"station:{s}:{b[:120]!r}")
+    try:
+        st = js(b).get("stationid")
+        if st:
+            q = {"__call": "webradio.getSong", "_format": "json", "_marker": "0", "api_version": "4", "ctx": "android", "stationid": st, "k": "10", "next": "1"}
+            s, b, h, t = get("https://www.jiosaavn.com/api.php?" + urllib.parse.urlencode(q))
+            j = js(b); n = len([k for k in j if k.isdigit()]) if isinstance(j, dict) else 0
+            out.append(f"station songs:{n}")
+            state["station_songs"] = n
+    except Exception as e:
+        out.append(f"station err {e}")
+    return state.get("station_songs", 0) > 0, " | ".join(out)
+check("JioSaavn: reco raw + radio station", s_reco_raw)
 for n, f in [("JioSaavn: song search", s_search), ("JioSaavn: trending (Hindi)", s_trending),
              ("JioSaavn: similar songs (radio)", s_reco), ("JioSaavn: charts", s_charts),
              ("JioSaavn: featured playlists", s_featured), ("JioSaavn: singer search", s_artist),
