@@ -17,6 +17,26 @@
         "on": "iphone",
         "type": "fix",
         "text": "Clear message when YouTube search is busy"
+      },
+      {
+        "on": "android",
+        "type": "fix",
+        "text": "Update install button works"
+      },
+      {
+        "on": "android",
+        "type": "fix",
+        "text": "Downloads no longer stuck on Waiting"
+      },
+      {
+        "on": "android",
+        "type": "new",
+        "text": "Confirm before cancelling a download"
+      },
+      {
+        "on": "android",
+        "type": "new",
+        "text": "Cancel all downloads"
       }
     ]
   },

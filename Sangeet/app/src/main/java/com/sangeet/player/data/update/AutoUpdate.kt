@@ -8,7 +8,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
-import androidx.core.content.FileProvider
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -104,11 +103,13 @@ object AutoUpdate {
     private fun notifyReady(context: Context, file: File, build: Int) {
         val prefs = context.getSharedPreferences("updater", Context.MODE_PRIVATE)
         if (prefs.getInt("ready_notified", -1) == build) return
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
-        val view = Intent(Intent.ACTION_VIEW)
-            .setDataAndType(uri, "application/vnd.android.package-archive")
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-        val tap = PendingIntent.getActivity(context, build, view, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        // The tap opens the app, which checks the file and the "Allow from this source" setting and then opens the
+        // installer (AppUpdater.openReady). Opening the installer straight from the notification did nothing when
+        // the file had been cleaned away or installs weren't allowed yet (owner, Dec 12).
+        val open = Intent(context, MainActivity::class.java)
+            .setAction(MainActivity.ACTION_INSTALL_UPDATE)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val tap = PendingIntent.getActivity(context, build, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         post(context, "Sangeet update ready", "Build $build is downloaded. Tap to install.", tap)
         prefs.edit().putInt("ready_notified", build).apply()
     }

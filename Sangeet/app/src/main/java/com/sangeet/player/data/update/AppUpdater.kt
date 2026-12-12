@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -66,9 +67,15 @@ class AppUpdater(private val context: Context, private val settings: SettingsRep
         check(silent = true)
     }
 
+    /**
+     * Where updates are kept. Not the cache: phone cleaners (Xiaomi's Security app, "Clean storage") empty app caches,
+     * and then the "tap to install" notification pointed at a file that was gone (owner, Dec 12: "update nhi ho rha").
+     */
+    private val dir get() = File(context.filesDir, "updates")
+
     /** The newest update the background updater has downloaded (build, file), if it is newer than this app. */
     fun readyApk(): Pair<Int, File>? =
-        File(context.cacheDir, "updates").listFiles().orEmpty()
+        (dir.listFiles().orEmpty().toList() + File(context.cacheDir, "updates").listFiles().orEmpty().toList())
             .mapNotNull { f -> Regex("""Sangeet-(\d+)\.apk""").matchEntire(f.name)?.groupValues?.get(1)?.toIntOrNull()?.let { it to f } }
             .filter { (build, f) -> build > currentBuild && AutoUpdate.isNewerSangeet(context, f) }
             .maxByOrNull { it.first }
@@ -78,7 +85,7 @@ class AppUpdater(private val context: Context, private val settings: SettingsRep
 
     /** The APK of [update], downloaded quietly (kept if it's already there). */
     suspend fun apkFor(update: AppUpdate): File {
-        val have = File(File(context.cacheDir, "updates"), "Sangeet-${update.build}.apk")
+        val have = File(dir, "Sangeet-${update.build}.apk")
         if (have.exists() && (update.sizeBytes <= 0 || have.length() == update.sizeBytes)) return have
         return fetchApk(update, quiet = true)
     }
@@ -116,22 +123,65 @@ class AppUpdater(private val context: Context, private val settings: SettingsRep
         }
     }
 
-    /** Android ka installer kholo. Pehli baar "Is source se install allow karo" maangega. */
+    /** Set while Android's "Allow from this source" page is open: coming back from it goes on with the install. */
+    @Volatile private var waitingFor: File? = null
+
+    /**
+     * Android ka installer kholo. Pehli baar "Is source se install allow karo" maangega; turning it on and coming back
+     * goes on by itself ([resume]). A file that is gone or broken is downloaded again instead of doing nothing.
+     */
     fun install(file: File) {
-        val pm = context.packageManager
-        if (!pm.canRequestPackageInstalls()) {
-            context.startActivity(
-                Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            )
+        val ok = file.exists() && file.length() > 0 && AutoUpdate.isNewerSangeet(context, file)
+        android.util.Log.i("Sangeet", "update: install tapped, ${file.name} ${if (ok) "ok" else "missing or broken"}, " +
+            "allowed=${context.packageManager.canRequestPackageInstalls()}")
+        if (!ok) {
+            file.delete()
+            waitingFor = null
+            _state.value = State.Checking
+            kotlinx.coroutines.CoroutineScope(Dispatchers.Main).launch {
+                runCatching { fetchLatest() }.getOrNull()?.takeIf { it.build > currentBuild }
+                    ?.let { download(it) }
+                    ?: run { _state.value = State.Error("The update couldn't be found. Check for updates again.") }
+            }
             return
         }
+        if (!context.packageManager.canRequestPackageInstalls()) {
+            waitingFor = file
+            val page = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            runCatching { context.startActivity(page) }.onFailure {
+                // Some phones have no per-app page: open the general list.
+                runCatching { context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            }
+            return
+        }
+        waitingFor = null
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
-        context.startActivity(
-            Intent(Intent.ACTION_VIEW)
-                .setDataAndType(uri, "application/vnd.android.package-archive")
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-        )
+        val view = Intent(Intent.ACTION_VIEW)
+            .setDataAndType(uri, "application/vnd.android.package-archive")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { context.startActivity(view) }.onFailure {
+            android.util.Log.w("Sangeet", "update: installer didn't open: ${it.message}")
+            _state.value = State.Error("Android's installer didn't open. Download the update from the link in your browser.")
+        }
+    }
+
+    /** Back in the app after "Allow from this source": install now if it was turned on. */
+    fun resume() {
+        val f = waitingFor ?: return
+        if (context.packageManager.canRequestPackageInstalls()) install(f)
+    }
+
+    /** The "update ready" notification was tapped: show the dialog and open the installer, or fetch it again. */
+    fun openReady() {
+        if (BuildConfig.PLAY_STORE) return
+        val ready = readyApk()
+        if (ready != null) {
+            _state.value = State.ReadyToInstall(ready.second)
+            install(ready.second)
+        } else {
+            kotlinx.coroutines.CoroutineScope(Dispatchers.Main).launch { check() }
+        }
     }
 
     // ------------------------------------------------------------ github
@@ -175,7 +225,8 @@ class AppUpdater(private val context: Context, private val settings: SettingsRep
     }
 
     private suspend fun fetchApk(update: AppUpdate, quiet: Boolean = false): File = withContext(Dispatchers.IO) {
-        val dir = File(context.cacheDir, "updates").apply { mkdirs() }
+        File(context.cacheDir, "updates").deleteRecursively() // older builds kept updates there
+        val dir = dir.apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() }
         val out = File(dir, "Sangeet-${update.build}.apk")
         val part = File(dir, "Sangeet-${update.build}.part")

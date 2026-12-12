@@ -176,6 +176,11 @@ request the owner made, in order.
     StatusReceiver are gone. A notification "Sangeet update ready, tap to install" (once per build,
     `ready_notified`) opens Android's installer (ACTION_VIEW + FileProvider), and on the next open the app shows the
     "Update ready" dialog once (`AppUpdater.readyApk`, `ready_shown`). REQUEST_INSTALL_PACKAGES stays for that tap.
+  - Dec 12 (owner: "update nhi ho rha click krne par"): updates are kept in `filesDir/updates`, not the cache (phone
+    cleaners empty caches, and the notification then pointed at a gone file). The notification opens the app
+    (`MainActivity.ACTION_INSTALL_UPDATE` → `AppUpdater.openReady`), which checks the file (re-downloads a missing or
+    broken one) and "Allow from this source"; back from that page the install goes on by itself (`resume()` on
+    ON_RESUME). Log `update: install tapped, …`. UI walk "Update notification tap: opens the update dialog".
   - `MY_PACKAGE_REPLACED` posts "Sangeet updated".
   - Settings → App update → "Update automatically" (default on): "New versions download by themselves; one tap
     installs them". When it's on, the old "New version available" dialog isn't shown on open.
@@ -798,6 +803,17 @@ request the owner made, in order.
     "Retry all") and `SmartDownloads` pass `bulk = true`. The worker waits for a place first: `BULK_AT_ONCE` = 3 for
     list downloads, `SINGLE_AT_ONCE` = 2 for a song downloaded on its own (so it never waits behind a playlist).
     Waiting songs stay QUEUED ("Waiting" on the Downloads screen); the stream link is asked for after the wait.
+  - Dec 12 (LAVA tester, owner: "saare download nhi hue, bs waiting aa rha hai"): the per-song jobs waiting for a
+    place never started on that phone (background limits, JobScheduler's job count / time limits). Now
+    `DownloadWorker` with `KEY_QUEUE` is ONE unique job ("download_queue", `DownloadRepository.kick`, KEEP from
+    start-up, APPEND_OR_REPLACE after adding songs): a foreground (dataSync) job that reads `dao.queued()` (oldest
+    first) every second and runs BULK_AT_ONCE list songs + SINGLE_AT_ONCE songs downloaded on their own (`priority`,
+    first), 3 tries each; losing the internet doesn't use a try (30 s offline → retry later). Cancelling cancels the
+    song's coroutine (`jobs`). Per-song jobs of older builds are cancelled on start (tag `downloads`). Logs
+    `download queue: …`. UI walk "Downloads go on with the app closed" (HOME for 75 s).
+  - Dec 12 (owner): cancelling / deleting a download asks first ("Cancel download?" / "Delete download?", Keep), in
+    the song menu and on the Downloads screen, which also has "Cancel all" (2+ in progress). UI walk "Downloads:
+    cancelling asks first (Keep, Cancel all)".
   - `DownloadDao.requeueRunning()` on start sets rows left "DOWNLOADING" back to QUEUED. A job Android stops
     (`isStopped`) is retried and not counted as a failed try.
   - Log `download start: <id> (N at once)`. UI walk: "Supermix: Download all runs a few at a time" (≤ 5 at once).

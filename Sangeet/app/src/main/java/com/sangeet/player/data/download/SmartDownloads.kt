@@ -27,7 +27,7 @@ class SmartDownloadWorker(appContext: Context, params: WorkerParameters) : Corou
         val have = c.downloads.downloads.value
         (liked + daily).distinctBy { it.id }
             .filter { have[it.id]?.state != DownloadState.DONE }
-            .forEach { runCatching { c.downloads.download(it, bulk = true) } }
+            .let { runCatching { c.downloads.downloadAll(it) } }
         return Result.success()
     }
 

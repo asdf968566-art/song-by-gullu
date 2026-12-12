@@ -202,6 +202,13 @@ interface DownloadDao {
     /** Downloads that were running when the app last stopped: nothing runs at start, so they wait again. */
     @Query("UPDATE downloads SET state = 'QUEUED', progress = 0 WHERE state = 'DOWNLOADING'")
     suspend fun requeueRunning(): Int
+
+    /** Songs waiting to download, oldest first (a playlist downloads in its order). */
+    @Query("SELECT trackId FROM downloads WHERE state = 'QUEUED' ORDER BY createdAt ASC")
+    suspend fun queued(): List<String>
+
+    @Query("SELECT COUNT(*) FROM downloads WHERE state = 'DOWNLOADING'")
+    suspend fun countRunning(): Int
 }
 
 @Dao

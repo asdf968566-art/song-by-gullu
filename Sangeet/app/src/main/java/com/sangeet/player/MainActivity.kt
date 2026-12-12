@@ -32,6 +32,7 @@ import com.sangeet.player.ui.theme.SangeetTheme
 class MainActivity : ComponentActivity() {
     companion object {
         const val ACTION_DOWNLOADS = "com.sangeet.player.OPEN_DOWNLOADS"
+        const val ACTION_INSTALL_UPDATE = "com.sangeet.player.INSTALL_UPDATE"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -123,6 +124,7 @@ class MainActivity : ComponentActivity() {
         val container = (application as SangeetApplication).container
         when (intent?.action) {
             ACTION_DOWNLOADS -> container.openRoute.value = com.sangeet.player.ui.Routes.DOWNLOADS
+            ACTION_INSTALL_UPDATE -> container.updater.openReady()
             Intent.ACTION_SEND -> {
                 val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return
                 ExternalTracks.fromSharedText(text)?.let { container.player.play(listOf(it)) }

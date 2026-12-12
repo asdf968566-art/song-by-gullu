@@ -991,6 +991,55 @@ def main():
             return False, "no 'download start' line after 25 s"
         return max(counts) <= 5, f"{len(counts)} started, at most {max(counts)} at once"
     step("Supermix: Download all runs a few at a time", download_mix, few_at_once)
+    # Dec 12 (LAVA tester): songs stayed "Waiting". One queue job now downloads them, also with the app closed.
+    def leave_app():
+        sh("input keyevent KEYCODE_HOME")
+        time.sleep(75)
+        sh(f"am start -W -n {PKG}/.MainActivity")
+        time.sleep(3)
+        return True
+    def went_on():
+        log = adb("logcat", "-d")
+        done = len(re.findall(r"Sangeet\s*:\s*download done:", log))
+        started = len(re.findall(r"Sangeet\s*:\s*download start:", log))
+        return done >= 2, f"with the app closed for 75 s: {started} started, {done} done"
+    step("Downloads go on with the app closed", leave_app, went_on)
+    # Dec 12 (owner): cancelling a download asks first. Keep → still downloading; Cancel all → nothing in progress.
+    def cancel_asks():
+        if not go_tab("Your Library") or not open_downloads():
+            return False
+        if not tap("Cancel download", wait=2):
+            return False
+        asked = any(find(t) for t in ("Cancel download?", "Remove from downloads?"))
+        tap("Keep", wait=2)
+        kept = find("Cancel download") is not None
+        if not tap("Cancel all", wait=2):
+            # Fewer than 2 in progress (the queue is fast): cancel the one row and confirm instead.
+            tap("Cancel download", wait=2)
+            b = [n for n in nodes(dump()) if n["text"] in ("Cancel download", "Remove")]
+            if b:
+                n = max(b, key=lambda n: n["y"])  # the dialog's button
+                sh(f"input tap {n['x']} {n['y']}")
+                time.sleep(3)
+            gone = not any(find(t) for t in ("Cancel download?", "Remove from downloads?"))
+            ok = asked and kept and bool(b) and gone
+            cancel_result[:] = [ok, f"asked={asked}, kept={kept}, confirmed one={bool(b) and gone} (no Cancel all: < 2 in progress)"]
+            return True
+        asked_all = find("Cancel all downloads?") is not None
+        b = [n for n in nodes(dump()) if n["text"] == "Cancel all"]
+        if b:
+            n = max(b, key=lambda n: n["y"])  # the dialog's button, below the page's one
+            sh(f"input tap {n['x']} {n['y']}")
+            time.sleep(4)
+        top = find(" saved", contains=True)
+        ok = asked and kept and asked_all and "in progress" not in (top or {}).get("text", "")
+        cancel_result[:] = [ok, f"asked={asked}, kept={kept}, asked all={asked_all}, now: {(top or {}).get('text')}"]
+        return True
+    cancel_result = [False, "not run"]
+    step("Downloads: cancelling asks first (Keep, Cancel all)", cancel_asks, lambda: tuple(cancel_result))
+    # Back to the Supermix page for the volume step.
+    go_tab("Home")
+    open_supermix()
     # Dec 11 (owner): some songs quiet, some loud. "Normalize volume" (on by default) measures each song's loudness
     # and remembers the gain it needed; the log line comes when the song changes after 20 s of sound.
     def play_mix_and_next():
@@ -1008,6 +1057,22 @@ def main():
         return True, lines[-1][:200]
     step("Volume: songs are levelled (Normalize volume)", play_mix_and_next, leveled)
     back()
+
+    # Owner, Dec 12: "update nhi ho rha click krne par". The "Sangeet update ready" notification now opens the app,
+    # which shows the update dialog (here: up to date, or the newest release) instead of doing nothing.
+    def open_update():
+        sh(f"am start -W -a com.sangeet.player.INSTALL_UPDATE -n {PKG}/.MainActivity")
+        for _ in range(10):
+            time.sleep(2)
+            if any(find(t, contains=True) for t in ("up to date", "New version available", "Update ready", "Update failed")):
+                return True
+        return True
+    def update_dialog():
+        texts = [n["text"] for n in nodes(dump()) if n["text"]]
+        hit = [t for t in texts if any(w in t for w in ("up to date", "New version available", "Update ready", "Update failed"))]
+        back()
+        return bool(hit), f"dialog: {hit[:1]}"
+    step("Update notification tap: opens the update dialog", open_update, update_dialog)
 
     # ---------------------------------------------------------------- themes: Liquid Glass on every page
     def shot(name):

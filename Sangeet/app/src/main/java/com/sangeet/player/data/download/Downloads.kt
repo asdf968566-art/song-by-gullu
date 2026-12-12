@@ -50,8 +50,9 @@ import androidx.work.BackoffPolicy
 import androidx.work.WorkRequest
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
 
 /**
  * Online gaane app ke private storage mein save hote hain (Spotify offline jaisa),
@@ -86,8 +87,15 @@ class DownloadRepository(
     init {
         // Builds before Dec 11 started every download at once, so a playlist left hundreds marked "downloading".
         // Only a few run at a time now; the rest show as waiting until their turn (their workers set it back).
+        // Dec 12: one queue job downloads everything now. Older builds' per-song jobs are cancelled, and songs still
+        // waiting start the queue.
         scope.launch(Dispatchers.IO) {
-            dao.requeueRunning().takeIf { it > 0 }?.let { android.util.Log.i("Sangeet", "downloads: $it waiting again") }
+            WorkManager.getInstance(context).cancelAllWorkByTag(TAG)
+            val waiting = dao.queued().size + dao.countRunning()
+            if (waiting > 0) {
+                android.util.Log.i("Sangeet", "downloads: $waiting waiting, starting the queue")
+                kick(context, append = false)
+            }
         }
         // Copies put in Music/Sangeet before Nov 5 have no name, singer or cover in the file: copyAllToPhone writes
         // them in, once, a little after the app starts (the settings and the download list have loaded by then).
@@ -122,25 +130,14 @@ class DownloadRepository(
         }
         library.remember(listOf(track))
         val quality = settings.current.downloadQuality
+        if (!bulk) DownloadWorker.priority.add(track.id)
         dao.upsert(DownloadEntity(track.id, DownloadState.QUEUED.name, 0, null, quality.name))
-        val request = OneTimeWorkRequestBuilder<DownloadWorker>()
-            .setInputData(workDataOf(DownloadWorker.KEY_TRACK_ID to track.id, DownloadWorker.KEY_BULK to bulk))
-            .setConstraints(
-                Constraints.Builder()
-                    .setRequiredNetworkType(
-                        if (settings.current.downloadOnWifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED
-                    )
-                    .build()
-            )
-            .addTag(TAG)
-            // Runs right away even when the phone limits background work (Realme, Oppo, Xiaomi...).
-            .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
-            // A failed try is retried after 10 s, not WorkManager's default 30 s, 60 s...
-            .setBackoffCriteria(BackoffPolicy.LINEAR, WorkRequest.MIN_BACKOFF_MILLIS, TimeUnit.MILLISECONDS)
-            .build()
-        WorkManager.getInstance(context).enqueueUniqueWork(workName(track.id), ExistingWorkPolicy.REPLACE, request)
+        if (kickAfter) kick(context, append = true)
         return true
     }
+
+    /** downloadAll adds every song first and starts the queue once. */
+    private var kickAfter = true
 
     /** The same song already downloaded from another source (e.g. YouTube vs JioSaavn): same clean title and singer or length. */
     private suspend fun sameSongDownloaded(track: Track): Boolean {
@@ -164,7 +161,15 @@ class DownloadRepository(
         .trim()
 
     /** A playlist, album, Retry all, Smart downloads: these wait their turn; a song downloaded by itself doesn't. */
-    suspend fun downloadAll(tracks: List<Track>) = tracks.forEach { download(it, bulk = true) }
+    suspend fun downloadAll(tracks: List<Track>) {
+        kickAfter = false
+        try {
+            tracks.forEach { download(it, bulk = true) }
+        } finally {
+            kickAfter = true
+            kick(context, append = true)
+        }
+    }
 
     /** Copies every finished download to Music/Sangeet (when "Save downloads to phone storage" is turned on). */
     suspend fun copyAllToPhone(): Int = withContext(Dispatchers.IO) {
@@ -179,18 +184,46 @@ class DownloadRepository(
     }
 
     suspend fun remove(trackId: String) {
-        WorkManager.getInstance(context).cancelUniqueWork(workName(trackId))
+        WorkManager.getInstance(context).cancelUniqueWork(workName(trackId)) // a per-song job of an older build
+        DownloadWorker.priority.remove(trackId)
+        val path = dao.get(trackId)?.filePath
+        dao.delete(trackId) // first: the queue sees it gone and doesn't take it
+        DownloadWorker.jobs[trackId]?.cancel()
         withContext(Dispatchers.IO) {
-            dao.get(trackId)?.filePath?.let { File(it).delete() }
+            path?.let { File(it).delete() }
             File(dir(context), "${safe(trackId)}.jpg").delete()
+            File(dir(context), "${safe(trackId)}.part").delete()
         }
-        dao.delete(trackId)
     }
 
     companion object {
         const val TAG = "downloads"
         private const val TAGS_DONE = "tags_v1"
         fun workName(trackId: String) = "download_$trackId"
+        private const val QUEUE = "download_queue"
+
+        /**
+         * Starts the download queue. append = true when songs were just added: a queue that is finishing right now
+         * gets another run after it, so the new songs aren't missed. Otherwise a running queue is left alone.
+         */
+        fun kick(context: Context, append: Boolean) {
+            val wifiOnly = (context.applicationContext as SangeetApplication).container.settings.current.downloadOnWifiOnly
+            val request = OneTimeWorkRequestBuilder<DownloadWorker>()
+                .setInputData(workDataOf(DownloadWorker.KEY_QUEUE to true))
+                .setConstraints(
+                    Constraints.Builder()
+                        .setRequiredNetworkType(if (wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED)
+                        .build()
+                )
+                .addTag(QUEUE)
+                // Runs right away even when the phone limits background work (Realme, Oppo, Xiaomi, LAVA...).
+                .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+                .setBackoffCriteria(BackoffPolicy.LINEAR, WorkRequest.MIN_BACKOFF_MILLIS, TimeUnit.MILLISECONDS)
+                .build()
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                QUEUE, if (append) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.KEEP, request,
+            )
+        }
         fun dir(context: Context) = File(context.filesDir, "downloads").apply { mkdirs() }
         fun safe(id: String) = id.replace(Rx.NOT_ID, "_")
     }
@@ -198,42 +231,118 @@ class DownloadRepository(
 
 class DownloadWorker(appContext: Context, params: WorkerParameters) : CoroutineWorker(appContext, params) {
 
-    // Every song is its own job, and WorkManager starts them all at once: a 369-song playlist made 369 downloads
-    // share the internet, each stuck at a few percent (owner, Dec 11). Only BULK_AT_ONCE of a list download; the
-    // rest stay "Waiting" until a place is free. A song downloaded on its own has its own SINGLE_AT_ONCE places, so
-    // it doesn't wait behind a long playlist. The stream link is asked for after the wait, so it is still fresh.
-    override suspend fun doWork(): Result =
-        (if (inputData.getBoolean(KEY_BULK, false)) bulk else single).withPermit {
-            val n = active.incrementAndGet()
-            try {
-                android.util.Log.i("Sangeet", "download start: ${inputData.getString(KEY_TRACK_ID)} ($n at once)")
-                work()
-            } finally {
-                active.decrementAndGet()
+    // Dec 11: every song was its own WorkManager job and all ran at once (369 songs stuck at a few percent).
+    // Dec 12 (LAVA tester, owner: "saare download nhi hue, bs waiting aa rha hai"): then every song was still its own
+    // job, waiting for a place inside it. Phones that hold back background work (and Android's limits on how many
+    // jobs run and for how long) left most of those jobs never started, so songs stayed "Waiting".
+    // Now one job runs the whole queue: it reads the waiting songs from the database, downloads BULK_AT_ONCE of a
+    // list (plus SINGLE_AT_ONCE songs downloaded on their own, first) and goes on until none are left, as a
+    // foreground job with its notification so it isn't stopped when the app is closed.
+    override suspend fun doWork(): Result {
+        if (!inputData.getBoolean(KEY_QUEUE, false)) {
+            // A per-song job from an older build: the queue takes its song.
+            DownloadRepository.kick(applicationContext, append = false)
+            return Result.success()
+        }
+        return runQueue()
+    }
+
+    private suspend fun runQueue(): Result {
+        val container = (applicationContext as SangeetApplication).container
+        val dao = container.database.downloadDao()
+        runCatching { setForeground(getForegroundInfo()) }
+            .onFailure { android.util.Log.w("Sangeet", "download queue: no foreground (${it.message})") }
+        dao.requeueRunning() // only this job downloads, so a "downloading" row here was left by a stopped run
+        val running = HashMap<String, Job>()
+        var idle = 0
+        var offlineFor = 0
+        coroutineScope {
+            while (true) {
+                running.entries.removeAll { !it.value.isActive }
+                val queued = dao.queued().filter { it !in running }
+                var single = running.keys.count { it in priority }
+                var bulk = running.size - single
+                if (online()) {
+                    offlineFor = 0
+                    for (id in queued.sortedBy { if (it in priority) 0 else 1 }) {
+                        val first = id in priority
+                        if (first && single >= SINGLE_AT_ONCE || !first && bulk >= BULK_AT_ONCE) continue
+                        if (first) single++ else bulk++
+                        val job = launch(start = kotlinx.coroutines.CoroutineStart.LAZY) { one(id) }
+                        running[id] = job
+                        jobs[id] = job
+                        job.start()
+                    }
+                } else if (running.isEmpty() && ++offlineFor >= 30) {
+                    // No internet for 30 s: WorkManager starts the queue again when there is.
+                    android.util.Log.i("Sangeet", "download queue: no internet, ${queued.size} waiting")
+                    return@coroutineScope
+                }
+                if (running.isEmpty() && queued.isEmpty()) {
+                    if (++idle >= 3) break // nothing for 3 s: done (a song added later starts the queue again)
+                } else {
+                    idle = 0
+                }
+                delay(1_000)
             }
         }
+        if (dao.queued().isNotEmpty() && !isStopped) return Result.retry()
+        android.util.Log.i("Sangeet", "download queue: done")
+        return Result.success()
+    }
 
-    private suspend fun work(): Result {
+    private fun online(): Boolean {
+        val cm = applicationContext.getSystemService(android.net.ConnectivityManager::class.java) ?: return true
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
+        return caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    }
+
+    /** One song: up to 3 tries, 10 s apart. Losing the internet doesn't use up a try: the song waits again. */
+    private suspend fun one(trackId: String) {
+        val n = active.incrementAndGet()
+        try {
+            android.util.Log.i("Sangeet", "download start: $trackId ($n at once)")
+            var attempt = 0
+            while (true) {
+                val r = work(trackId, attempt)
+                if (r !is Result.Retry || isStopped) break
+                if (!online()) return // stays "Waiting"; the queue picks it up when the internet is back
+                attempt++
+                delay(10_000)
+            }
+            priority.remove(trackId)
+        } finally {
+            active.decrementAndGet()
+            jobs.remove(trackId)
+        }
+    }
+
+    private suspend fun work(trackId: String, attempt: Int): Result {
         val container = (applicationContext as SangeetApplication).container
-        val trackId = inputData.getString(KEY_TRACK_ID) ?: return Result.failure()
         val dao = container.database.downloadDao()
         val entry = dao.get(trackId) ?: return Result.failure()
+        if (entry.state != DownloadState.QUEUED.name) return Result.failure()
         val track = container.library.find(trackId) ?: return fail(dao, trackId)
         val quality = runCatching { AudioQuality.valueOf(entry.quality) }.getOrDefault(AudioQuality.HIGH)
+        dao.updateState(trackId, DownloadState.DOWNLOADING.name, 0)
         val url = withContext(Dispatchers.IO) {
             runCatching { container.online.downloadUrl(track, quality) }
                 .onFailure { android.util.Log.w("Sangeet", "download: no stream for ${track.title}", it) }
                 .getOrNull()
-        } ?: return fail(dao, trackId)
+        }
+        if (url == null) {
+            if (!online() && dao.get(trackId) != null) { dao.updateState(trackId, DownloadState.QUEUED.name, 0); return Result.retry() }
+            return fail(dao, trackId)
+        }
 
         return try {
-            dao.updateState(trackId, DownloadState.DOWNLOADING.name, 0)
-            notifyProgress(track.title, 0)
+            notifyProgress(trackId, track.title, 0)
             val file = fetch(url, trackId) { p ->
                 dao.updateState(trackId, DownloadState.DOWNLOADING.name, p)
-                notifyProgress(track.title, p)
+                notifyProgress(trackId, track.title, p)
             }
-            notifyDone(track.title)
+            if (dao.get(trackId) == null) { file.delete(); cancelNotification(trackId); return Result.failure() } // cancelled meanwhile
+            notifyDone(trackId, track.title)
             dao.upsert(entry.copy(state = DownloadState.DONE.name, progress = 100, filePath = file.absolutePath))
             android.util.Log.i("Sangeet", "download done: ${track.title} (${file.length() / 1024} KB from ${Uri.parse(url).host})")
             // Offline ke liye cover art aur lyrics bhi save kar lo. The cover goes into the phone's copy too.
@@ -244,16 +353,23 @@ class DownloadWorker(appContext: Context, params: WorkerParameters) : CoroutineW
             }
             runCatching { container.lyrics.get(track) }
             Result.success()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            cancelNotification(trackId)
+            // Cancelled by the listener (the row is gone) or the job was stopped: then it waits again.
+            withContext(kotlinx.coroutines.NonCancellable) {
+                if (dao.get(trackId) != null) dao.updateState(trackId, DownloadState.QUEUED.name, 0)
+            }
+            throw e
         } catch (e: Exception) {
-            cancelNotification()
-            if (isStopped) {
-                // Android stopped the job (time limit, no internet...): WorkManager runs it again later. Not a failure.
-                // The job is being cancelled, so the row is written outside the cancellation.
+            cancelNotification(trackId)
+            if (dao.get(trackId) == null) return Result.failure() // cancelled
+            if (isStopped || !online()) {
+                // Android stopped the job, or the internet went: not a failure, it waits again.
                 withContext(kotlinx.coroutines.NonCancellable) { dao.updateState(trackId, DownloadState.QUEUED.name, 0) }
                 return Result.retry()
             }
-            android.util.Log.w("Sangeet", "download failed (try ${runAttemptCount + 1}): ${track.title}: ${e.message}")
-            if (runAttemptCount < 2) {
+            android.util.Log.w("Sangeet", "download failed (try ${attempt + 1}): ${track.title}: ${e.message}")
+            if (attempt < 2) {
                 dao.updateState(trackId, DownloadState.QUEUED.name, 0)
                 Result.retry()
             } else {
@@ -270,7 +386,7 @@ class DownloadWorker(appContext: Context, params: WorkerParameters) : CoroutineW
         }
         val n = NotificationCompat.Builder(applicationContext, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle("Downloading song")
+            .setContentTitle("Downloading songs")
             .setOngoing(true)
             .setSilent(true)
             .build()
@@ -281,7 +397,7 @@ class DownloadWorker(appContext: Context, params: WorkerParameters) : CoroutineW
     // ------------------------------------------------------------ progress in the notification shade
 
     private val nm get() = applicationContext.getSystemService(NotificationManager::class.java)
-    private val notifyId get() = NOTIFICATION_ID + (inputData.getString(KEY_TRACK_ID)?.hashCode() ?: 0) % 1000
+    private fun notifyId(trackId: String) = NOTIFICATION_ID + 1 + Math.floorMod(trackId.hashCode(), 1000)
 
     private fun channel() {
         if (nm.getNotificationChannel(CHANNEL) == null) {
@@ -296,9 +412,9 @@ class DownloadWorker(appContext: Context, params: WorkerParameters) : CoroutineW
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
-    private fun notifyProgress(title: String, pct: Int) = runCatching {
+    private fun notifyProgress(trackId: String, title: String, pct: Int) = runCatching {
         channel()
-        nm.notify(notifyId, NotificationCompat.Builder(applicationContext, CHANNEL)
+        nm.notify(notifyId(trackId), NotificationCompat.Builder(applicationContext, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setContentTitle(title)
             .setContentText("Downloading… $pct%")
@@ -309,9 +425,9 @@ class DownloadWorker(appContext: Context, params: WorkerParameters) : CoroutineW
             .build())
     }
 
-    private fun notifyDone(title: String) = runCatching {
+    private fun notifyDone(trackId: String, title: String) = runCatching {
         channel()
-        nm.notify(notifyId, NotificationCompat.Builder(applicationContext, CHANNEL)
+        nm.notify(notifyId(trackId), NotificationCompat.Builder(applicationContext, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_sys_download_done)
             .setContentTitle(title)
             .setContentText("Downloaded — plays without internet")
@@ -321,10 +437,10 @@ class DownloadWorker(appContext: Context, params: WorkerParameters) : CoroutineW
             .build())
     }
 
-    private fun cancelNotification() = runCatching { nm.cancel(notifyId) }
+    private fun cancelNotification(trackId: String) = runCatching { nm.cancel(notifyId(trackId)) }
 
     private suspend fun fail(dao: DownloadDao, trackId: String): Result {
-        cancelNotification()
+        cancelNotification(trackId)
         dao.updateState(trackId, DownloadState.FAILED.name, 0)
         return Result.failure()
     }
@@ -368,6 +484,7 @@ class DownloadWorker(appContext: Context, params: WorkerParameters) : CoroutineW
                         body.byteStream().use { input ->
                             while (true) {
                                 if (isStopped) throw IOException("Cancelled")
+                                kotlin.coroutines.coroutineContext.ensureActive()
                                 val n = input.read(buf)
                                 if (n < 0) break
                                 output.write(buf, 0, n)
@@ -385,6 +502,7 @@ class DownloadWorker(appContext: Context, params: WorkerParameters) : CoroutineW
                 }
                 while (total < 0 || done < total) {
                     if (isStopped) throw IOException("Cancelled")
+                    kotlin.coroutines.coroutineContext.ensureActive()
                     var tries = 0
                     var result: Pair<Boolean, Long>? = null
                     while (result == null) {
@@ -421,11 +539,13 @@ class DownloadWorker(appContext: Context, params: WorkerParameters) : CoroutineW
     companion object {
         const val BULK_AT_ONCE = 3
         const val SINGLE_AT_ONCE = 2
-        private val bulk = Semaphore(BULK_AT_ONCE)
-        private val single = Semaphore(SINGLE_AT_ONCE)
         private val active = java.util.concurrent.atomic.AtomicInteger()
+        /** Songs downloaded on their own (not a whole list): they go first and have their own places. */
+        val priority: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+        /** The running download of each song, so cancelling stops it at once. */
+        val jobs = java.util.concurrent.ConcurrentHashMap<String, Job>()
         const val KEY_TRACK_ID = "track_id"
-        const val KEY_BULK = "bulk"
+        const val KEY_QUEUE = "queue"
         private const val CHUNK = 1L shl 20
         private const val CHANNEL = "downloads"
         private const val NOTIFICATION_ID = 4711
