@@ -109,7 +109,7 @@ fun DownloadsScreen(nav: NavController) {
                     }) { Text("Cancel all") }
                 }
                 if (done.isNotEmpty()) {
-                    IconButton(onClick = { c.player.play(done) }) { Icon(Icons.Rounded.PlayArrow, "Play downloads", tint = spec.onSurface) }
+                    IconButton(onClick = { c.player.play(done, done.indices.random(), shuffle = true) }) { Icon(Icons.Rounded.PlayArrow, "Play downloads", tint = spec.onSurface) }
                 }
             }
         }
@@ -158,7 +158,7 @@ fun DownloadsScreen(nav: NavController) {
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .clickable { c.player.play(done, i) }
+                        .clickable { c.player.play(done, i, shuffle = true) }
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

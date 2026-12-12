@@ -811,6 +811,7 @@ request the owner made, in order.
     first), 3 tries each; losing the internet doesn't use a try (30 s offline → retry later). Cancelling cancels the
     song's coroutine (`jobs`). Per-song jobs of older builds are cancelled on start (tag `downloads`). Logs
     `download queue: …`. UI walk "Downloads go on with the app closed" (HOME for 75 s).
+  - Dec 12 (owner: "download song play kare to shuffle by default on"): the Downloads screen's Play (random first song) and a tapped row play with Shuffle on (Android `play(…, shuffle = true)`, log `play: N songs, shuffle on`; web `Player.playShuffled`). UI walk "Downloads screen: play downloads (shuffle on)".
   - Dec 12 (owner): cancelling / deleting a download asks first ("Cancel download?" / "Delete download?", Keep), in
     the song menu and on the Downloads screen, which also has "Cancel all" (2+ in progress). UI walk "Downloads:
     cancelling asks first (Keep, Cancel all)".

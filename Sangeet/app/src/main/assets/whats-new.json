@@ -37,6 +37,11 @@
         "on": "android",
         "type": "new",
         "text": "Cancel all downloads"
+      },
+      {
+        "on": "both",
+        "type": "new",
+        "text": "Downloads play shuffled"
       }
     ]
   },
