@@ -130,7 +130,18 @@ def s_reco_raw():
     except Exception as e:
         out.append(f"station err {e}")
     return state.get("station_songs", 0) > 0, " | ".join(out)
-check("JioSaavn: reco raw + radio station", s_reco_raw)
+def s_reco_android():
+    out = []; tot = 0
+    for sid in ["aRZbUYD7", "3dRWYsos", "rjkrTnma"]:
+        s, j, t = saavn("reco.getreco", pid=sid, ctx="android")
+        lst = (j or {}).get(sid) if isinstance(j, dict) else j
+        lst = lst or []; tot += len(lst)
+        if lst and "keys" not in state:
+            f = lst[0]; state["keys"] = 1
+            out.append(f"keys={sorted(f)[:14]} more_info={sorted((f.get('more_info') or {}))[:12]} media={'encrypted_media_url' in (f.get('more_info') or {})}")
+        out.append(f"{sid}:{len(lst)} [{', '.join(x.get('title','')[:22] for x in lst[:4])}]")
+    return tot > 0, " | ".join(out)
+check("JioSaavn: similar songs, android context (the fix)", s_reco_android)
 for n, f in [("JioSaavn: song search", s_search), ("JioSaavn: trending (Hindi)", s_trending),
              ("JioSaavn: similar songs (radio)", s_reco), ("JioSaavn: charts", s_charts),
              ("JioSaavn: featured playlists", s_featured), ("JioSaavn: singer search", s_artist),
