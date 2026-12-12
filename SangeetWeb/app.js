@@ -914,6 +914,12 @@ const Player = {
     this.queue = keep ? list : list.slice();
     this.load(i);
   },
+  /** Song i (a random one when not given) first, the rest shuffled, with Shuffle on. */
+  playShuffled(list, i = Math.floor(Math.random() * list.length)) {
+    if (!list[i]) return;
+    this.play([list[i], ...shuffle(list.filter((_, j) => j !== i))]);
+    this.shuffleOn = true;
+  },
   /** This song, then songs like it (and more like them when those run out). */
   playRadio(t) {
     this.play([t, ...radio(t, 25, new Set([t.id]))]);
@@ -2470,8 +2476,9 @@ function downloadsPage() {
     fill(body,
       h('div', { class: 'note' }, `${tracks.length} songs · ${mb(Offline.bytes())} on this iPhone. They play without internet. Keep the app open while songs download.`),
       tracks.length ? h('div', { class: 'actions' },
-        h('button', { class: 'pill primary', onclick: () => Player.play(tracks) }, icon('play'), 'Play'),
-        h('button', { class: 'pill', onclick: () => Player.play(shuffle(tracks)) }, icon('shuffle'), 'Shuffle')) : null,
+        // Downloads play shuffled (owner, Dec 12: "shuffle by default on").
+        h('button', { class: 'pill primary', onclick: () => Player.playShuffled(tracks) }, icon('play'), 'Play'),
+        h('button', { class: 'pill', onclick: () => Player.playShuffled(tracks) }, icon('shuffle'), 'Shuffle')) : null,
       going.length ? [h('div', { class: 'section' }, 'Downloading'), going.map(({ t, pct }) =>
         h('div', { class: 'row' },
           h('img', { class: 'art', src: art(t), alt: '' }),
@@ -2479,7 +2486,7 @@ function downloadsPage() {
             h('div', { class: 'progress' }, h('div', { style: `width:${Math.max(pct, 0)}%` })),
             h('div', { class: 's' }, pct < 0 ? 'Waiting…' : `${pct}%`))))] : null,
       tracks.length ? [h('div', { class: 'section' }, 'Saved in the app'), tracks.map((t, i) =>
-        h('div', { class: 'row', onclick: () => Player.play(tracks, i) },
+        h('div', { class: 'row', onclick: () => Player.playShuffled(tracks, i) },
           h('img', { class: 'art', src: art(t), loading: 'lazy', alt: '' }),
           h('div', { class: 'meta' }, h('div', { class: 't' }, t.title), h('div', { class: 's' }, `${t.artist} · ${mb(Offline.sizes.get(t.id) || 0)}`)),
           h('button', { class: 'icon-btn', 'aria-label': 'Save to Files', onclick: (e) => { e.stopPropagation(); Offline.saveToFiles(t); } }, icon('files')),

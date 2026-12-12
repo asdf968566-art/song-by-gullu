@@ -747,7 +747,14 @@ def main():
             print(f"downloads: no saved line (try {attempt + 1}, tile at y={tile['y']} of {h}); on screen: " + ", ".join(seen[:40]))
         return True
     step("Downloads screen: open", open_downloads, saved_listed)
-    step("Downloads screen: play downloads", lambda: tap("Play downloads", wait=6), lambda: (playing(), f"playing: {now_title()}"))
+    def play_downloads():
+        adb("logcat", "-c")
+        return tap("Play downloads", wait=6)
+    def downloads_shuffled():
+        on = re.search(r"play: \d+ songs, shuffle on", adb("logcat", "-d")) is not None
+        return playing() and on, f"playing: {now_title()}, shuffle {'on' if on else 'OFF'}"
+    # Dec 12 (owner): downloads play with Shuffle on.
+    step("Downloads screen: play downloads (shuffle on)", play_downloads, downloads_shuffled)
     back()
 
     # Report #41: the internet goes away during a song. The app waits on that song (30 s) instead of skipping
