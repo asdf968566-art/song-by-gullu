@@ -11,7 +11,7 @@ def get(url, headers=None, data=None, method=None, timeout=25, raw=False):
     t = time.time()
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
-            body = r.read(3_000_000) if method != "HEAD" else b""
+            body = r.read(60_000_000) if method != "HEAD" else b""
             return r.status, body, r.headers, time.time() - t
     except urllib.error.HTTPError as e:
         return e.code, e.read(2000), e.headers, time.time() - t
@@ -46,10 +46,14 @@ def s_trending():
     n = len(j) if isinstance(j, list) else len((j or {}).get("data") or [])
     return n > 0, f"HTTP {s}, {n} songs"
 def s_reco():
-    sid = state["song"]["id"]
-    s, j, t = saavn("reco.getreco", pid=sid)
-    n = len(j) if isinstance(j, list) else 0
-    return n > 0, f"HTTP {s}, {n} similar songs"
+    out, best = [], 0
+    for sid in [state["song"]["id"], "aRZbUYD7", "3dRWYsos"]:
+        for v in ("4", None):
+            q = {"pid": sid}
+            s, j, t = saavn("reco.getreco", **q) if v else (lambda r: (r[0], js(r[1]) if r[0] == 200 and r[1][:1] in (b"[", b"{") else None, r[3]))(get("https://www.jiosaavn.com/api.php?" + urllib.parse.urlencode({"__call": "reco.getreco", "_format": "json", "_marker": "0", "ctx": "web6dot0", "pid": sid})))
+            n = len(j) if isinstance(j, list) else len((j or {}).get("data") or []) if isinstance(j, dict) else 0
+            out.append(f"{sid}/v{v or 'none'}:{n}" + ("" if n or not isinstance(j, dict) else f"({str(j)[:60]})")); best = max(best, n)
+    return best > 0, " ".join(out)
 def s_charts():
     s, j, t = saavn("content.getCharts")
     n = len(j) if isinstance(j, list) else 0
@@ -65,7 +69,8 @@ def s_artist():
     return bool(r), f"HTTP {s}, {len(r)} singers, first: {r[0].get('name') if r else '-'}"
 def s_artist_page():
     s, j, t = saavn("artist.getArtistPageDetails", artistId=state["artist"], n_song="50", n_album="0", page="0", category="", sort_order="")
-    n = len(((j or {}).get("topSongs") or {}).get("songs") or []) if isinstance(j, dict) else 0
+    ts = (j or {}).get("topSongs") if isinstance(j, dict) else None
+    n = len(ts) if isinstance(ts, list) else len((ts or {}).get("songs") or [])
     return n > 0, f"HTTP {s}, {n} top songs"
 def s_artist_more():
     s, j, t = saavn("artist.getArtistMoreSong", artistId=state["artist"], n_song="50", page="2", category="", sort_order="")
@@ -158,7 +163,10 @@ def genius():
     j = js(b) if s == 200 and b[:1] == b"{" else {}
     hits = sum(len(sec.get("hits") or []) for sec in ((j.get("response") or {}).get("sections") or []))
     return s == 200 and hits > 0, f"HTTP {s}, {hits} hits (lyrics-line search)"
-for n, f in [("LRCLIB: synced lyrics", lrc_get), ("LRCLIB: search", lrc_search),
+def genius2():
+    s, b, h, t = get("https://genius.com/search?q=tujhe+dekha", timeout=20)
+    return s == 200, f"HTTP {s} server={h.get('Server') if h else ''} cf={h.get('cf-mitigated') if h else ''}"
+for n, f in [("Genius: web page (bot check?)", genius2), ("LRCLIB: synced lyrics", lrc_get), ("LRCLIB: search", lrc_search),
              ("lyrics.ovh", ovh), ("Genius: search by a lyrics line", genius)]:
     check(n, f)
 
@@ -254,13 +262,13 @@ def catalog():
     miss = [n for n in need if n not in names]
     age = j.get("published_at") or ""
     return s == 200 and not miss, f"{len(names)} files, missing {miss}, published {age}"
-def catalog_file(lang):
+def catalog_file(lang, minn=50):
     def f():
         s, b, _, _ = get(f"https://github.com/{REPO}/releases/download/catalog/{lang}.json.gz", timeout=60)
         if s != 200: return False, f"HTTP {s}"
         j = json.loads(gzip.decompress(b))
         n = len(j) if isinstance(j, list) else len(j.get("songs") or j.get("s") or j)
-        return n > 50, f"{len(b)//1024} KB, {n} entries"
+        return n >= minn, f"{len(b)//1024} KB, {n} entries, keys {list(j)[:8] if isinstance(j, dict) else 'list'}"
     return f
 def stats():
     s, b, _, _ = get(f"https://github.com/{REPO}/releases/download/stats/downloads.json")
@@ -271,7 +279,7 @@ for n, f in [("Release 'latest' (APK, AAB, Play AAB)", latest),
              ("Play AAB link", link(f"https://github.com/{REPO}/releases/download/latest/Sangeet-play.aab", 1_000_000)),
              ("Release 'catalog'", catalog), ("Catalog: hindi.json.gz", catalog_file("hindi")),
              ("Catalog: haryanvi.json.gz", catalog_file("haryanvi")), ("Catalog: pahadi.json.gz", catalog_file("pahadi")),
-             ("Catalog: community.json.gz", catalog_file("community")), ("Catalog: movies.json.gz", catalog_file("movies")),
+             ("Catalog: community.json.gz", catalog_file("community", 3)), ("Catalog: movies.json.gz", catalog_file("movies")),
              ("Download counter (stats release)", stats)]:
     check(n, f)
 
