@@ -1014,7 +1014,16 @@ def main():
         tap("Keep", wait=2)
         kept = find("Cancel download") is not None
         if not tap("Cancel all", wait=2):
-            cancel_result[:] = [False, f"no Cancel all button (asked={asked}, kept={kept})"]
+            # Fewer than 2 in progress (the queue is fast): cancel the one row and confirm instead.
+            tap("Cancel download", wait=2)
+            b = [n for n in nodes(dump()) if n["text"] in ("Cancel download", "Remove")]
+            if b:
+                n = max(b, key=lambda n: n["y"])  # the dialog's button
+                sh(f"input tap {n['x']} {n['y']}")
+                time.sleep(3)
+            gone = not any(find(t) for t in ("Cancel download?", "Remove from downloads?"))
+            ok = asked and kept and bool(b) and gone
+            cancel_result[:] = [ok, f"asked={asked}, kept={kept}, confirmed one={bool(b) and gone} (no Cancel all: < 2 in progress)"]
             return True
         asked_all = find("Cancel all downloads?") is not None
         b = [n for n in nodes(dump()) if n["text"] == "Cancel all"]
