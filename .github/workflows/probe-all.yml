@@ -1,0 +1,19 @@
+name: Probe all APIs (one-off)
+on:
+  push:
+    branches: [ccr-5a34d531-e63s1f]
+    paths: ['.github/scripts/probe-all.py', '.github/workflows/probe-all.yml']
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --break-system-packages pycryptodome >/dev/null
+      - name: Probe
+        env:
+          GEMINI_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          export YT_KEY="$(grep '^sangeet.youtubeApiKey=' Sangeet/gradle.properties | cut -d= -f2-)"
+          python3 -u .github/scripts/probe-all.py
