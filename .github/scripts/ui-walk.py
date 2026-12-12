@@ -991,30 +991,13 @@ def main():
             return False, "no 'download start' line after 25 s"
         return max(counts) <= 5, f"{len(counts)} started, at most {max(counts)} at once"
     step("Supermix: Download all runs a few at a time", download_mix, few_at_once)
-    # Dec 11 (owner): some songs quiet, some loud. "Normalize volume" (on by default) measures each song's loudness
-    # and remembers the gain it needed; the log line comes when the song changes after 20 s of sound.
-    def play_mix_and_next():
-        adb("logcat", "-c")
-        if not tap("Play", wait=2):
-            return False
-        time.sleep(35)
-        sh("input keyevent KEYCODE_MEDIA_NEXT")
-        time.sleep(6)
-        return True
-    def leveled():
-        lines = [l.split("loudness:", 1)[1].strip() for l in adb("logcat", "-d").splitlines() if "Sangeet" in l and "loudness:" in l]
-        if not lines:
-            return False, "no 'loudness:' line after 35 s of a song and Next"
-        return True, lines[-1][:200]
-    step("Volume: songs are levelled (Normalize volume)", play_mix_and_next, leveled)
-    back()
     # Dec 12 (owner): cancelling a download asks first. Keep → still downloading; Cancel all → nothing in progress.
     def cancel_asks():
         if not go_tab("Your Library") or not open_downloads():
             return False
         if not tap("Cancel download", wait=2):
             return False
-        asked = find("Cancel download?") is not None
+        asked = any(find(t) for t in ("Cancel download?", "Remove from downloads?"))
         tap("Keep", wait=2)
         kept = find("Cancel download") is not None
         if not tap("Cancel all", wait=2):
@@ -1032,6 +1015,25 @@ def main():
         return True
     cancel_result = [False, "not run"]
     step("Downloads: cancelling asks first (Keep, Cancel all)", cancel_asks, lambda: tuple(cancel_result))
+    # Back to the Supermix page for the volume step.
+    go_tab("Home")
+    open_supermix()
+    # Dec 11 (owner): some songs quiet, some loud. "Normalize volume" (on by default) measures each song's loudness
+    # and remembers the gain it needed; the log line comes when the song changes after 20 s of sound.
+    def play_mix_and_next():
+        adb("logcat", "-c")
+        if not tap("Play", wait=2):
+            return False
+        time.sleep(35)
+        sh("input keyevent KEYCODE_MEDIA_NEXT")
+        time.sleep(6)
+        return True
+    def leveled():
+        lines = [l.split("loudness:", 1)[1].strip() for l in adb("logcat", "-d").splitlines() if "Sangeet" in l and "loudness:" in l]
+        if not lines:
+            return False, "no 'loudness:' line after 35 s of a song and Next"
+        return True, lines[-1][:200]
+    step("Volume: songs are levelled (Normalize volume)", play_mix_and_next, leveled)
     back()
 
     # Owner, Dec 12: "update nhi ho rha click krne par". The "Sangeet update ready" notification now opens the app,
