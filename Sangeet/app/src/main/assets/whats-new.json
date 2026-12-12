@@ -17,6 +17,11 @@
         "on": "iphone",
         "type": "fix",
         "text": "Clear message when YouTube search is busy"
+      },
+      {
+        "on": "android",
+        "type": "fix",
+        "text": "Update install button works"
       }
     ]
   },

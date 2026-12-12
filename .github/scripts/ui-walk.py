@@ -1009,6 +1009,22 @@ def main():
     step("Volume: songs are levelled (Normalize volume)", play_mix_and_next, leveled)
     back()
 
+    # Owner, Dec 12: "update nhi ho rha click krne par". The "Sangeet update ready" notification now opens the app,
+    # which shows the update dialog (here: up to date, or the newest release) instead of doing nothing.
+    def open_update():
+        sh(f"am start -W -a com.sangeet.player.INSTALL_UPDATE -n {PKG}/.MainActivity")
+        for _ in range(10):
+            time.sleep(2)
+            if any(find(t, contains=True) for t in ("up to date", "New version available", "Update ready", "Update failed")):
+                return True
+        return True
+    def update_dialog():
+        texts = [n["text"] for n in nodes(dump()) if n["text"]]
+        hit = [t for t in texts if any(w in t for w in ("up to date", "New version available", "Update ready", "Update failed"))]
+        back()
+        return bool(hit), f"dialog: {hit[:1]}"
+    step("Update notification tap: opens the update dialog", open_update, update_dialog)
+
     # ---------------------------------------------------------------- themes: Liquid Glass on every page
     def shot(name):
         path = f"out/theme-{name}.png"

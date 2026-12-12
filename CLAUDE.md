@@ -176,6 +176,11 @@ request the owner made, in order.
     StatusReceiver are gone. A notification "Sangeet update ready, tap to install" (once per build,
     `ready_notified`) opens Android's installer (ACTION_VIEW + FileProvider), and on the next open the app shows the
     "Update ready" dialog once (`AppUpdater.readyApk`, `ready_shown`). REQUEST_INSTALL_PACKAGES stays for that tap.
+  - Dec 12 (owner: "update nhi ho rha click krne par"): updates are kept in `filesDir/updates`, not the cache (phone
+    cleaners empty caches, and the notification then pointed at a gone file). The notification opens the app
+    (`MainActivity.ACTION_INSTALL_UPDATE` → `AppUpdater.openReady`), which checks the file (re-downloads a missing or
+    broken one) and "Allow from this source"; back from that page the install goes on by itself (`resume()` on
+    ON_RESUME). Log `update: install tapped, …`. UI walk "Update notification tap: opens the update dialog".
   - `MY_PACKAGE_REPLACED` posts "Sangeet updated".
   - Settings → App update → "Update automatically" (default on): "New versions download by themselves; one tap
     installs them". When it's on, the old "New version available" dialog isn't shown on open.

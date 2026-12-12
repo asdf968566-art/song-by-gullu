@@ -254,6 +254,8 @@ fun SangeetRoot() {
                 view.post { applyBars() }
                 // The internet status saved while the app was in the background can be old (report #48).
                 container.network.refresh()
+                // Back from "Allow from this source": go on with the update's install.
+                container.updater.resume()
             }
         }
         lifecycle.addObserver(observer)
