@@ -80,12 +80,33 @@ class LoudnessLeveler(private val store: SharedPreferences) : BaseAudioProcessor
         resetSong()
     }
 
+    /** Set if levelling ever fails on this phone: from then on the sound passes through unchanged (never silence). */
+    @Volatile private var broken = false
+
     override fun queueInput(inputBuffer: ByteBuffer) {
         val size = inputBuffer.remaining()
         if (size == 0) return
+        val start = inputBuffer.position()
+        val out = replaceOutputBuffer(size)
+        if (!broken) {
+            try {
+                level(inputBuffer, out, size)
+                out.flip()
+                return
+            } catch (t: Throwable) {
+                broken = true
+                android.util.Log.w("Sangeet", "loudness: levelling failed, the sound now passes through unchanged: $t")
+                out.clear()
+                inputBuffer.position(start)
+            }
+        }
+        out.put(inputBuffer)
+        out.flip()
+    }
+
+    private fun level(inputBuffer: ByteBuffer, out: ByteBuffer, size: Int) {
         val key = songKey
         if (key != activeKey) startSong(key)
-        val out = replaceOutputBuffer(size)
         val ch = inputAudioFormat.channelCount.coerceAtLeast(1)
         val float = inputAudioFormat.encoding == C.ENCODING_PCM_FLOAT
         val frameBytes = ch * if (float) 4 else 2
@@ -108,7 +129,6 @@ class LoudnessLeveler(private val store: SharedPreferences) : BaseAudioProcessor
         songFrames += (size / frameBytes)
         // A partial frame can't happen with PCM, but never leave input unread.
         if (inputBuffer.hasRemaining()) inputBuffer.position(inputBuffer.limit())
-        out.flip()
     }
 
     // ------------------------------------------------------------------------------------------ per block

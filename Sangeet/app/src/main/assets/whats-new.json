@@ -1,5 +1,21 @@
 [
   {
+    "date": "2026-12-13",
+    "title": "Playback fixes",
+    "items": [
+      {
+        "on": "android",
+        "type": "fix",
+        "text": "Songs play again on some phones"
+      },
+      {
+        "on": "android",
+        "type": "fix",
+        "text": "No crash when the app starts"
+      }
+    ]
+  },
+  {
     "date": "2026-12-12",
     "title": "Better radio and singer search",
     "items": [

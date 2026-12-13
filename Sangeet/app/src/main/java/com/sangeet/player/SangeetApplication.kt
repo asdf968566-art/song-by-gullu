@@ -40,13 +40,35 @@ import kotlinx.coroutines.flow.map
 import com.sangeet.player.data.model.SourceType
 
 class SangeetApplication : Application() {
-    lateinit var container: AppContainer
-        private set
+    @Volatile private var built: AppContainer? = null
+    private val ready = java.util.concurrent.CountDownLatch(1)
+
+    /**
+     * Saari repositories, built in [onCreate].
+     *
+     * Report #105 (Dec 12, LAVA, Android 16): "lateinit property container has not been initialized", 5 crashes in a
+     * row on DefaultDispatcher. WorkManager starts before Application.onCreate (androidx.startup) and runs a job that
+     * is still queued, the download queue (one long job since Dec 12), on a background thread at once, so the job
+     * asked for the container while onCreate was still building it. A background caller now waits for it (≤ 30 s)
+     * instead of crashing the app. The main thread never waits (it builds it).
+     */
+    val container: AppContainer
+        get() {
+            built?.let { return it }
+            if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
+                ready.await(30, java.util.concurrent.TimeUnit.SECONDS)
+            }
+            return built ?: throw UninitializedPropertyAccessException("container is not built yet")
+        }
 
     override fun onCreate() {
         super.onCreate()
         com.sangeet.player.data.CrashReporter.install(this)
-        container = AppContainer(this)
+        try {
+            built = AppContainer(this)
+        } finally {
+            ready.countDown()
+        }
     }
 }
 

@@ -34,10 +34,23 @@ class EqualizerManager(context: Context) {
     // new key that is on until the listener turns it off.
     private val _state = MutableStateFlow(EqState(enabled = prefs.getBoolean("enabled", false), normalize = prefs.getBoolean(NORMALIZE, true)))
 
-    /** Volume levelling inside the player (PlaybackService puts it in ExoPlayer's audio chain). */
-    val leveler = LoudnessLeveler(context.getSharedPreferences("loudness", Context.MODE_PRIVATE)).also {
-        it.enabled = _state.value.normalize
-    }
+    private val loudnessStore = context.getSharedPreferences("loudness", Context.MODE_PRIVATE)
+
+    /**
+     * Volume levelling inside the player: the one in the current player's audio chain. An audio processor belongs to
+     * ONE audio sink (the old player's release resets it), so every player gets a new one from [newLeveler] — before,
+     * one app-wide leveler went from player to player each time Android re-created the playback service.
+     */
+    @Volatile var leveler: LoudnessLeveler? = null
+        private set
+
+    /** A leveler for a new player (PlaybackService), with the current setting. */
+    fun newLeveler(): LoudnessLeveler =
+        LoudnessLeveler(loudnessStore).also {
+            it.enabled = _state.value.normalize
+            leveler = it
+        }
+
     val state: StateFlow<EqState> = _state.asStateFlow()
 
     fun attach(sessionId: Int) {
@@ -102,7 +115,7 @@ class EqualizerManager(context: Context) {
 
     fun setNormalize(on: Boolean) {
         prefs.edit().putBoolean(NORMALIZE, on).apply()
-        leveler.enabled = on
+        leveler?.enabled = on
         _state.value = _state.value.copy(normalize = on)
     }
 
