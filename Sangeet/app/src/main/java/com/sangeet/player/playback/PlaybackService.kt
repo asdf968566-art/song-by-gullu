@@ -68,7 +68,8 @@ class PlaybackService : MediaLibraryService() {
         val container = (application as SangeetApplication).container
 
         // "Normalize volume" runs inside the player's own audio chain (LoudnessLeveler), so it works on every phone.
-        val leveler = container.equalizer.leveler
+        // A new one for this player: an audio processor must not move from one player to the next.
+        val leveler = container.equalizer.newLeveler()
         val renderers = object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink =
                 DefaultAudioSink.Builder(context)
@@ -166,6 +167,8 @@ class PlaybackService : MediaLibraryService() {
             }
         }
 
+        watchStall(player)
+
         // The session (app, notification, lock screen, headset buttons) gets the player that fades pause and play.
         val fading = FadingPlayer(player)
 
@@ -235,6 +238,49 @@ class PlaybackService : MediaLibraryService() {
             })
             .setSessionActivity(openApp)
             .build()
+    }
+
+    // ------------------------------------------------------------ a song that "plays" but doesn't move
+
+    /**
+     * Dec 13 (LAVA tester, Android 16: "buffering 100% ho jati hai lekin play nahi hota", downloads too): the player
+     * says it plays and the song is loaded, but the position stays where it is — the audio output takes nothing.
+     * After 8 s like that the song is started again at the same point (stop + prepare builds the audio chain anew),
+     * once per song, and the state goes to the log, so "Report a problem" shows what happened.
+     */
+    private fun watchStall(player: ExoPlayer) {
+        scope.launch {
+            var lastPos = -1L
+            var still = 0
+            var healed: String? = null
+            while (true) {
+                delay(2_000)
+                val pos = player.currentPosition
+                val stuck = player.playWhenReady &&
+                    player.playbackState == Player.STATE_READY &&
+                    player.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE &&
+                    player.bufferedPosition - pos > 5_000 &&
+                    pos == lastPos
+                still = if (stuck) still + 1 else 0
+                lastPos = pos
+                if (still < 4) continue
+                still = 0
+                val id = player.currentMediaItem?.mediaId
+                android.util.Log.w(
+                    "Sangeet",
+                    "playback stalled: $id at ${pos / 1000} s, loaded ${player.bufferedPosition / 1000} s, " +
+                        "isPlaying ${player.isPlaying}, volume ${player.volume}, audio ${player.audioFormat?.sampleMimeType} " +
+                        "${player.audioFormat?.sampleRate} Hz ${player.audioFormat?.pcmEncoding}" +
+                        if (id == healed) " (already restarted once)" else " - starting it again",
+                )
+                if (id == healed) continue
+                healed = id
+                player.stop()
+                player.prepare()
+                player.seekTo(pos)
+                player.play()
+            }
+        }
     }
 
     // ------------------------------------------------------------ the internet goes away during a song
