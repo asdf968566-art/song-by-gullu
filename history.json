@@ -779,7 +779,7 @@
   "views": 1,
   "likes": 1,
   "comments": 0,
-  "score": 5.1
+  "score": 3.7
  },
  {
   "date": "20261210-0350",
@@ -811,6 +811,24 @@
   },
   "voice": "edge",
   "youtube": "tJiQ5I0xSqY",
-  "file": "short-20261212-0621.mp4"
+  "file": "short-20261212-0621.mp4",
+  "views": 0,
+  "likes": 0,
+  "comments": 0,
+  "score": 0.0
+ },
+ {
+  "date": "20261213-1942",
+  "kind": "long",
+  "format": "city-horror",
+  "title": "हॉस्टल का बंद स्टडी रूम: रात 3 बजे की दस्तक 😱 | Hindi Horror AI Movie",
+  "seconds": 719.3,
+  "pictures": {
+   "reused": 21,
+   "pollinations": 36
+  },
+  "voice": "edge",
+  "youtube": "jLI_EyM41DU",
+  "file": "long-20261213-1942.mp4"
  }
 ]
