@@ -779,7 +779,7 @@
   "views": 1,
   "likes": 1,
   "comments": 0,
-  "score": 3.7
+  "score": 2.9
  },
  {
   "date": "20261210-0350",
@@ -829,6 +829,24 @@
   },
   "voice": "edge",
   "youtube": "jLI_EyM41DU",
-  "file": "long-20261213-1942.mp4"
+  "file": "long-20261213-1942.mp4",
+  "views": 0,
+  "likes": 0,
+  "comments": 0,
+  "score": 0.0
+ },
+ {
+  "date": "20261215-1031",
+  "kind": "short",
+  "format": "highway / train / bus horror story at night, told like it really happened to the narrator",
+  "title": "हाईवे पर लिफ्ट मत देना 😱 | Night Highway Horror #shorts",
+  "seconds": 56.4,
+  "pictures": {
+   "reused": 1,
+   "pollinations": 9
+  },
+  "voice": "edge",
+  "youtube": "9iC4tHPODaM",
+  "file": "short-20261215-1031.mp4"
  }
 ]
