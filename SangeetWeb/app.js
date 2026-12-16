@@ -11,6 +11,8 @@ const DEFAULT_YT_KEY = 'AIzaSyB1kFxcI23xi418PgROIaGhT_-p2DG33Pw';
 /* ------------------------------------------------------------------ icons */
 const ICONS = {
   play: 'M8 5v14l11-7z',
+  trash: 'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z',
+  share: 'M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z',
   pause: 'M6 19h4V5H6v14zm8-14v14h4V5h-4z',
   next: 'M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z',
   prev: 'M6 6h2v12H6zm3.5 6l8.5 6V6z',
@@ -1240,6 +1242,85 @@ const SongLink = {
       menu(`${known.title} · ${known.artist}`, items);
     } catch {
       toast("That song link didn't work");
+    }
+  },
+};
+/** Share a playlist as a link (owner, Dec 16), the same as Android's PlaylistShare: the songs are packed like a
+ * #sync link and kept on restful-api.dev (#pl=<id>); when that store can't be reached they go in the link (#list=…). */
+const PlShare = {
+  API: 'https://api.restful-api.dev/objects',
+  can: (tracks) => tracks.some((t) => t.src === 'js' || t.src === 'yt'),
+  async key(packed) {
+    try {
+      const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(packed)));
+      return 'sangeet-pl-' + [...d.slice(0, 12)].map((b) => b.toString(16).padStart(2, '0')).join('');
+    } catch { return null; }
+  },
+  async link(name, tracks) {
+    const seen = new Set();
+    const songs = tracks.map((t) => Sync.encode(t)).filter((o) => o && !seen.has(o.s + o.i) && seen.add(o.s + o.i)).slice(0, 1000);
+    if (!songs.length) throw new Error("Songs from this phone can't be shared");
+    const packed = await Sync.pack(JSON.stringify({ v: 1, n: String(name).slice(0, 80), t: songs }));
+    const base = location.origin + location.pathname, key = await this.key(packed);
+    try { const made = key && localStorage.getItem(key); if (made) return { url: made, n: songs.length }; } catch {}
+    let id = null;
+    try {
+      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 12000);
+      const r = await fetch(this.API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal,
+        body: JSON.stringify({ name: 'sangeet-playlist', data: { v: 1, z: packed } }) });
+      clearTimeout(timer);
+      if (r.ok) id = (await r.json()).id || null;
+    } catch {}
+    const url = id ? `${base}#pl=${id}` : `${base}#list=${packed}`;
+    if (id && key) try { localStorage.setItem(key, url); } catch {}
+    return { url, n: songs.length };
+  },
+  async share(name, tracks) {
+    toast('Making the link…');
+    let l;
+    try { l = await this.link(name, tracks); } catch (e) { toast(e.message || "Couldn't make the link"); return; }
+    const text = `🎶 ${name} · ${l.n === 1 ? '1 song' : l.n + ' songs'} on Sangeet`, both = `${text}\n${l.url}`;
+    const enc = encodeURIComponent, open = (u) => window.open(u, '_blank');
+    menu(`Share "${name}"`, [
+      ...(navigator.share ? [['Share…', () => navigator.share({ title: name, text, url: l.url }).catch(() => {})]] : []),
+      ['WhatsApp', () => open(`https://wa.me/?text=${enc(both)}`)],
+      ['Telegram', () => open(`https://t.me/share/url?url=${enc(l.url)}&text=${enc(text)}`)],
+      ['Facebook', () => open(`https://www.facebook.com/sharer/sharer.php?u=${enc(l.url)}`)],
+      ['X (Twitter)', () => open(`https://twitter.com/intent/tweet?text=${enc(text)}&url=${enc(l.url)}`)],
+      ['Copy link', () => (navigator.clipboard ? navigator.clipboard.writeText(both) : Promise.reject())
+        .then(() => toast('Link copied'), () => prompt('Copy this link', l.url))],
+    ]);
+  },
+  /** Opened a shared playlist link: show its songs (Play, Save), and on Android offer the app. */
+  async fromHash() {
+    const m = location.hash.match(/^#(pl|list)=([\w-]+)/);
+    if (!m) return;
+    history.replaceState(null, '', location.pathname);
+    try {
+      let packed = m[2];
+      if (m[1] === 'pl') {
+        const r = await fetch(`${this.API}/${m[2]}`);
+        if (r.status === 404) throw new Error('This playlist link has expired. Ask for a new one.');
+        if (!r.ok) throw new Error("Couldn't open the playlist");
+        packed = ((await r.json()).data || {}).z;
+        if (!packed) throw new Error('This playlist link is damaged');
+      }
+      const d = JSON.parse(await Sync.unpack(packed));
+      const seen = new Set();
+      const tracks = (d.t || []).map((o) => Sync.decode(o)).filter((t) => t && !seen.has(t.id) && seen.add(t.id))
+        .map((t) => Catalog.byId.get(t.id) || t);
+      if (!tracks.length) throw new Error('This playlist has no songs');
+      const name = String(d.n || 'Shared playlist').slice(0, 80) || 'Shared playlist';
+      if (tab !== 'library') document.querySelector('#tabs button[data-tab="library"]')?.click();
+      pushPage(() => songsPage(name, tracks, null, true));
+      if (/Android/i.test(navigator.userAgent)) {
+        menu(name, [
+          ['Open in the Sangeet app', () => { location.href = `intent://playlist?${m[1]}=${m[2]}#Intent;scheme=sangeet;package=com.sangeet.player;end`; }],
+          ['Stay here', () => {}],
+        ]);
+      }
+    } catch (e) {
+      toast(e.message || "That playlist link didn't work", 4000);
     }
   },
 };
@@ -2500,13 +2581,16 @@ function downloadsPage() {
 }
 
 function songsPage(title, tracks, mine, online) {
+  // Play is the big button; the rest are icons so the row fits a small phone (Share made it too wide, Dec 16).
+  const sq = (name, label, onclick) => h('button', { class: 'pill sq', 'aria-label': label, title: label, onclick }, icon(name));
   const actions = tracks.length ? h('div', { class: 'actions' },
     // Play starts at a random song (a report, Oct 10: "har baar random song"), like Shuffle.
     h('button', { class: 'pill primary', onclick: () => Player.play(shuffle(tracks)) }, icon('play'), 'Play'),
-    h('button', { class: 'pill', onclick: () => Player.play(shuffle(tracks)) }, icon('shuffle'), 'Shuffle'),
-    h('button', { class: 'pill', onclick: () => Offline.add(tracks) }, icon('download'), 'Download'),
-    online ? h('button', { class: 'pill', onclick: () => { S.playlists.unshift({ id: String(Date.now()), name: title, tracks: tracks.map(slim) }); save(); toast('Saved to your playlists'); } }, icon('plus'), 'Save') : null,
-    mine ? h('button', { class: 'pill', onclick: () => { if (confirm(`Delete "${mine.name}"?`)) { S.playlists = S.playlists.filter((x) => x !== mine); save(); popPage(); } } }, 'Delete') : null) : null;
+    sq('shuffle', 'Shuffle', () => Player.play(shuffle(tracks))),
+    sq('download', 'Download', () => Offline.add(tracks)),
+    PlShare.can(tracks) ? sq('share', 'Share', () => PlShare.share(title, tracks)) : null,
+    online ? sq('plus', 'Save', () => { S.playlists.unshift({ id: String(Date.now()), name: title, tracks: tracks.map(slim) }); save(); toast('Saved to your playlists'); }) : null,
+    mine ? sq('trash', 'Delete', () => { if (confirm(`Delete "${mine.name}"?`)) { S.playlists = S.playlists.filter((x) => x !== mine); save(); popPage(); } }) : null) : null;
   return h('div', null, header(title, true), actions, tracks.length ? trackList(tracks) : h('div', { class: 'empty' }, 'No songs yet'));
 }
 function onlineLibraryPage() {
@@ -4058,7 +4142,8 @@ const Visits = {
   SongLink.fromHash();
   CloudSync.fromHash();
   Together.fromHash();
-  window.addEventListener('hashchange', () => { Sync.importFromHash(); Blend.fromHash(); SongLink.fromHash(); CloudSync.fromHash(); Together.fromHash(); });
+  PlShare.fromHash();
+  window.addEventListener('hashchange', () => { Sync.importFromHash(); Blend.fromHash(); SongLink.fromHash(); CloudSync.fromHash(); Together.fromHash(); PlShare.fromHash(); });
   if (CloudSync.code) setTimeout(() => CloudSync.sync().catch(() => {}), 3000);
   setTimeout(() => WhatsNew.check(), 1500);
   Community.load().catch(() => {});

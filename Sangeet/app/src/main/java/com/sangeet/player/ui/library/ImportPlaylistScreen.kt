@@ -94,6 +94,16 @@ class ImportViewModel(private val c: AppContainer) : ViewModel() {
             }
             return@launch
         }
+        // A playlist someone shared from Sangeet (#pl= / #list=): save it as it is.
+        if (com.sangeet.player.data.PlaylistShare.isLink(link)) {
+            _ui.value = try {
+                val shared = com.sangeet.player.data.PlaylistShare.read(link)
+                Ui(name = shared.name, matched = shared.tracks.size, createdId = c.library.createPlaylist(shared.name, shared.tracks))
+            } catch (e: Exception) {
+                Ui(error = e.message ?: "That playlist link didn't work.")
+            }
+            return@launch
+        }
         // A "Move library" link from another phone: add its liked songs and playlists.
         if (com.sangeet.player.data.LibrarySync.isSyncLink(link)) {
             _ui.value = try {
@@ -165,7 +175,7 @@ fun ImportPlaylistScreen(nav: NavController) {
                 OutlinedTextField(
                     value = link,
                     onValueChange = { link = it },
-                    placeholder = { Text("Spotify, YouTube Music, JioSaavn or a library link") },
+                    placeholder = { Text("Spotify, YouTube Music, JioSaavn or a Sangeet link") },
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth(),

@@ -904,6 +904,28 @@ request the owner made, in order.
     "Phone ends the app while playing: the song comes back at its place" (`su 0 kill -9`, reopen, `queue: restored` at
     ≥ 6 s, paused), "After that, Play goes on with the same song", "Headset play button after the app was ended: the
     music goes on" (kill, then `KEYCODE_MEDIA_PLAY`).
+- **Share a playlist** (Dec 16, owner: "playlist share karun toh uska link ban jaye ya direct social media app se
+  share karne ka option aaye"). Both apps, same link format.
+  - The songs are packed like a #sync link (`{v, n: name, t: [LibrarySync.encode]}`, ≤ 1000, phone files / radio
+    left out) and kept on restful-api.dev (`{name: "sangeet-playlist", data: {v, z}}`, the store CloudSync uses).
+    The link is `<site>#pl=<object id>`. When the store can't be reached, the whole playlist goes in the link
+    (`#list=<packed>`, ~90 characters a song). The same playlist shared again gets the same link (Android prefs
+    `playlist_links`, web localStorage `sangeet-pl-<hash>`).
+  - Android: `data/PlaylistShare.kt` (`link`, `read`, `isLink` = `#pl=` / `#list=` / `sangeet://playlist?`; a
+    YouTube `?list=` link is not one) and `ui/components/PlaylistShareSheet.kt`. Every `CollectionHeader` (own
+    playlists, mixes, albums, singer / artist pages, Top 50…) has a Share button (`shareable`) when the list has
+    JioSaavn / YouTube songs. The sheet shows the social apps that are on the phone (WhatsApp, Instagram,
+    Telegram, Facebook, Messenger, X, Snapchat; manifest `<queries>` for SEND text/plain), "Copy link" and "More
+    apps" (Android's share list).
+  - Opening: MainActivity (VIEW of the website link or `sangeet://playlist?pl=…`, or SEND of text with the link)
+    → `Routes.shared` → `ui/library/SharedPlaylistScreen.kt` ("Shared playlist", Play, Save to your playlists).
+    Import playlist takes the link too. Logs `playlist share: '…', N songs, short link …`, `playlist link: …`.
+  - Web: `PlShare` in app.js. songsPage has a Share icon (its Shuffle / Download / Save / Delete are icons now, so the
+    row fits 320 px). The menu has Share… (iOS share sheet, Instagram too), WhatsApp (wa.me), Telegram, Facebook, X
+    and Copy link. `#pl=` / `#list=` open the list in Library (Play, Save); on Android browsers it offers "Open in
+    the Sangeet app" (`intent://playlist?…`).
+  - UI walk: "Playlist: Share → Copy link", "Shared playlist link opens in the app", "Shared playlist: Save to your
+    playlists" (playlist Walk55).
 - **YouTube Shorts channel** (Oct 20, owner sent reels about "faceless" AI YouTube channels: "saare viral video dekh
   … cartoon, motion video, ai made movie … bna aur upload kar … monotize krwa"; "upload bhi tu kr, permission de
   dunga"; then "sirf shorts nhi, full movie, cartoon, ramayan, mahabharat"). Not part of the apps:

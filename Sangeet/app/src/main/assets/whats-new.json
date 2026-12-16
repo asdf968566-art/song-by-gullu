@@ -1,8 +1,18 @@
 [
   {
     "date": "2026-12-16",
-    "title": "Music keeps playing",
+    "title": "Playlist sharing and playback fixes",
     "items": [
+      {
+        "on": "both",
+        "type": "new",
+        "text": "Share playlists as a link"
+      },
+      {
+        "on": "both",
+        "type": "new",
+        "text": "Save playlists friends share"
+      },
       {
         "on": "android",
         "type": "fix",

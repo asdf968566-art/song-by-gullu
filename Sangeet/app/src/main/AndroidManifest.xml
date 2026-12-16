@@ -30,6 +30,14 @@
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />
 
+    <!-- Share a playlist (PlaylistShare): show the social apps that are on the phone (WhatsApp, Instagram…). -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.SEND" />
+            <data android:mimeType="text/plain" />
+        </intent>
+    </queries>
+
     <application
         android:name=".SangeetApplication"
         android:allowBackup="true"
@@ -89,6 +97,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="sangeet" android:host="play" />
                 <data android:scheme="sangeet" android:host="together" />
+                <data android:scheme="sangeet" android:host="playlist" />
             </intent-filter>
         </activity>
 

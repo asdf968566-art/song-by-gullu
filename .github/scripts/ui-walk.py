@@ -720,6 +720,40 @@ def main():
         return ok, "menu says Sort by: Title" if ok else "sort not kept"
     step("Playlist: Sort by Title", sort_title, sorted_title)
 
+    # Owner, Dec 16: share a playlist as a link (Share → Copy link), then open that link in the app (Play, Save).
+    shared = {}
+    def share_playlist():
+        if not tap("Share playlist", wait=2):
+            return False
+        for _ in range(8):  # "Making the link…" first
+            if find("Copy link"):
+                break
+            time.sleep(2)
+        return tap("Copy link", wait=2)
+    def link_made():
+        lines = [l for l in adb("logcat", "-d").splitlines() if "playlist share" in l]
+        m = next((re.search(r"short link (\S+#pl=[\w-]+)", l) for l in lines if "short link" in l), None)
+        shared["link"] = m.group(1) if m else ""
+        return any("link copied" in l for l in lines), "\n".join(lines[-3:]) or "no log line"
+    step("Playlist: Share → Copy link", share_playlist, link_made)
+    def open_shared():
+        if not shared.get("link"):
+            print("shared link: no short link in the log (store not reachable?)")
+            return False
+        sh(f"am start -W -a android.intent.action.VIEW -d '{shared['link']}' {PKG}")
+        time.sleep(8)
+        return True
+    def shared_opened():
+        lines = [l for l in adb("logcat", "-d").splitlines() if "playlist link" in l]
+        page = find("Shared playlist", contains=True)
+        return page is not None and any("songs" in l for l in lines), f"{(page or {}).get('text') or 'no page'}; " + "\n".join(lines[-2:])
+    step("Shared playlist link opens in the app", open_shared, shared_opened)
+    def saved_shared():
+        lines = [l for l in adb("logcat", "-d").splitlines() if "playlist link: saved" in l]
+        return bool(lines), "\n".join(lines[-1:]) or "no log line"
+    step("Shared playlist: Save to your playlists", lambda: tap("Save to your playlists", wait=3), saved_shared)
+    back()
+
     # Download status screen: the downloaded song must be listed there.
     fresh()
     go_tab("Your Library")

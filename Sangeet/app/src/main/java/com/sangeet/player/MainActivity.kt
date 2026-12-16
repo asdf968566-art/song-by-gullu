@@ -144,6 +144,11 @@ class MainActivity : ComponentActivity() {
             ACTION_INSTALL_UPDATE -> container.updater.openReady()
             Intent.ACTION_SEND -> {
                 val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return
+                // A Sangeet playlist link shared to the app: open it.
+                if (com.sangeet.player.data.PlaylistShare.isLink(text)) {
+                    container.openRoute.value = com.sangeet.player.ui.Routes.shared(text)
+                    return
+                }
                 ExternalTracks.fromSharedText(text)?.let { container.player.play(listOf(it)) }
             }
             Intent.ACTION_VIEW -> {
@@ -159,6 +164,13 @@ class MainActivity : ComponentActivity() {
                 (uri.fragment?.takeIf { it.startsWith("together=") }?.removePrefix("together=")
                     ?: uri.getQueryParameter("code")?.takeIf { uri.scheme == "sangeet" && uri.host == "together" })?.let {
                     container.openRoute.value = com.sangeet.player.ui.Routes.together(it)
+                    return
+                }
+                // A shared playlist (#pl=… / #list=…, or sangeet://playlist?pl=… from the website): open it.
+                if ((uri.host?.endsWith("github.io") == true || (uri.scheme == "sangeet" && uri.host == "playlist")) &&
+                    com.sangeet.player.data.PlaylistShare.isLink(uri.toString())
+                ) {
+                    container.openRoute.value = com.sangeet.player.ui.Routes.shared(uri.toString())
                     return
                 }
                 // A sync link from the other phone (#joinsync=…): open Sync, which joins it.

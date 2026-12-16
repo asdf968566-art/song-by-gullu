@@ -137,6 +137,9 @@ object Routes {
     const val RADIO = "radio"
     const val TOGETHER = "together?code={code}"
     fun together(code: String? = null) = "together" + (code?.let { "?code=" + android.net.Uri.encode(it) } ?: "")
+    const val SHARED = "shared?link={link}"
+    /** A shared playlist link (PlaylistShare): only its "pl=…" / "list=…" part travels in the route. */
+    fun shared(link: String) = "shared?link=" + android.net.Uri.encode("#" + (com.sangeet.player.data.PlaylistShare.code(link) ?: ""))
     const val SYNC = "settings/sync?code={code}"
     fun sync(code: String? = null) = "settings/sync" + (code?.let { "?code=" + android.net.Uri.encode(it) } ?: "")
     const val PLAYLIST = "playlist/{id}"
@@ -354,6 +357,10 @@ fun SangeetRoot() {
                     Routes.SYNC,
                     arguments = listOf(navArgument("code") { type = NavType.StringType; nullable = true; defaultValue = null }),
                 ) { e -> com.sangeet.player.ui.settings.SyncScreen(nav, e.arguments?.getString("code")) }
+                composable(
+                    Routes.SHARED,
+                    arguments = listOf(navArgument("link") { type = NavType.StringType; defaultValue = "" }),
+                ) { e -> com.sangeet.player.ui.library.SharedPlaylistScreen(nav, e.arguments?.getString("link") ?: "") }
                 composable(Routes.EQUALIZER) { EqualizerScreen(nav) }
                 composable(Routes.IMPORT) { ImportPlaylistScreen(nav) }
                 composable(Routes.DOWNLOADS) { com.sangeet.player.ui.library.DownloadsScreen(nav) }

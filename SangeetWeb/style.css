@@ -49,9 +49,10 @@ body.has-mini #page { bottom: calc(var(--tabs-h) + var(--mini-h)); }
 .link-row:active { background: var(--surface); }
 .link-row svg { fill: var(--accent); }
 .link-row .count { margin-left: auto; color: var(--muted); font-size: 14px; }
-.actions { display: flex; gap: 10px; padding: 8px 16px 12px; }
+.actions { display: flex; gap: 8px; padding: 8px 16px 12px; }
 .pill { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 11px; border-radius: 12px; background: var(--surface); font-weight: 600; }
 .pill.primary { background: var(--accent); color: #fff; }
+.pill.sq { flex: 0 0 auto; padding: 11px 12px; }
 .pill svg { width: 20px; height: 20px; }
 .empty { padding: 48px 24px; text-align: center; color: var(--muted); }
 .spinner { width: 28px; height: 28px; margin: 32px auto; border: 3px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
