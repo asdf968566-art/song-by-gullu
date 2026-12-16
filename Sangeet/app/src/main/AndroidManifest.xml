@@ -103,6 +103,15 @@
             </intent-filter>
         </service>
 
+        <!-- The headset's play button after the phone ended the app: goes on with the saved queue (report #69). -->
+        <receiver
+            android:name=".playback.ResumeButtonReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </receiver>
+
         <!-- Song downloads run as a short data-sync job (WorkManager) so the phone doesn't pause them. -->
         <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"

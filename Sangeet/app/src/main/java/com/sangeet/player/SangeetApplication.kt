@@ -64,6 +64,8 @@ class SangeetApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         com.sangeet.player.data.CrashReporter.install(this)
+        // How the last run ended (was music playing?) and where the saved queue is: before anything plays.
+        com.sangeet.player.playback.QueueStore.init(this)
         try {
             built = AppContainer(this)
         } finally {

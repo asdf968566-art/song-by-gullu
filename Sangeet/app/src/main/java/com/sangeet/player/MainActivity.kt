@@ -77,18 +77,35 @@ class MainActivity : ComponentActivity() {
                     // Report #69: some phones stop the music in the background to save battery. Ask once, when
                     // music first plays, to be let run (Android shows its own dialog after "Allow").
                     var keepAsk by remember { mutableStateOf(false) }
+                    var keepAgain by remember { mutableStateOf(false) }
                     androidx.compose.runtime.LaunchedEffect(Unit) {
+                        // The phone ended the app while it played last time: ask again now (even if asked before).
+                        if (KeepPlaying.shouldAskAgain(this@MainActivity)) {
+                            android.util.Log.i("Sangeet", "last run: the phone stopped the music, asking to keep playing")
+                            kotlinx.coroutines.delay(1_500)
+                            keepAgain = true
+                            keepAsk = true
+                            return@LaunchedEffect
+                        }
                         if (!KeepPlaying.shouldAsk(this@MainActivity)) return@LaunchedEffect
                         container.player.state.first { it.isPlaying }
                         kotlinx.coroutines.delay(4_000)
                         keepAsk = KeepPlaying.shouldAsk(this@MainActivity)
                     }
                     if (keepAsk && crash == null) {
-                        val done = { KeepPlaying.markAsked(this@MainActivity); keepAsk = false }
+                        val done = {
+                            if (keepAgain) KeepPlaying.markAskedAgain(this@MainActivity) else KeepPlaying.markAsked(this@MainActivity)
+                            keepAsk = false
+                        }
                         AlertDialog(
                             onDismissRequest = done,
-                            title = { Text("Keep music playing") },
-                            text = { Text("Some phones stop music apps in the background to save battery. Allow Sangeet to keep playing?") },
+                            title = { Text(if (keepAgain) "Music stopped" else "Keep music playing") },
+                            text = {
+                                Text(
+                                    if (keepAgain) "Your phone closed Sangeet while it was playing. Allow Sangeet to keep playing in the background?"
+                                    else "Some phones stop music apps in the background to save battery. Allow Sangeet to keep playing?",
+                                )
+                            },
                             confirmButton = { TextButton(onClick = { done(); KeepPlaying.ask(this@MainActivity) }) { Text("Allow") } },
                             dismissButton = { TextButton(onClick = done) { Text("Not now") } },
                         )

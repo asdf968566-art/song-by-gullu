@@ -32,6 +32,39 @@ object KeepPlaying {
     fun markAsked(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("asked", true).apply()
 
+    /**
+     * The phone ended the app while music played (report #69) and it still isn't allowed: ask again, even if it was
+     * asked before, at most every 2 days.
+     */
+    fun shouldAskAgain(context: Context): Boolean {
+        if (!offered || Usage.emulator() || allowed(context)) return false
+        val last = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong("asked_again_at", 0L)
+        // Once for each stop, and not more often than every 2 days.
+        if (last >= QueueStore.stoppedWhilePlayingAt || System.currentTimeMillis() - last < 2 * 86_400_000L) return false
+        return com.sangeet.player.data.AppExits.stoppedByPhoneWhilePlaying(context)
+    }
+
+    fun markAskedAgain(context: Context) =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putBoolean("asked", true).putLong("asked_again_at", System.currentTimeMillis()).apply()
+
+    /** For reports: may the app run in the background on this phone? */
+    fun describe(context: Context): String = buildList {
+        add("keep playing ${if (allowed(context)) "allowed" else "not allowed"}")
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+            val am = context.getSystemService(android.app.ActivityManager::class.java)
+            if (am?.isBackgroundRestricted == true) add("background use restricted")
+            val bucket = runCatching {
+                context.getSystemService(android.app.usage.UsageStatsManager::class.java)?.appStandbyBucket
+            }.getOrNull()
+            // Android's standby buckets (5 and 45 have no public name on every API level).
+            val names = mapOf(5 to "exempted", 10 to "active", 20 to "working set", 30 to "frequent", 40 to "rare", 45 to "restricted")
+            if (bucket != null) add("standby: ${names[bucket] ?: bucket}")
+        }
+        val at = QueueStore.stoppedWhilePlayingAt
+        if (at > 0L) add("the app ended while music played (" + java.text.SimpleDateFormat("MMM d HH:mm", java.util.Locale.US).format(java.util.Date(at)) + ")")
+    }.joinToString(", ")
+
     /** Android's own "Let the app always run in the background?" dialog, else its battery settings list. */
     fun ask(context: Context) {
         val tries = listOf(

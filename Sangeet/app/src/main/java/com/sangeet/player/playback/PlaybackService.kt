@@ -42,7 +42,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -59,9 +59,15 @@ class PlaybackService : MediaLibraryService() {
     private var deviceCallback: AudioDeviceCallback? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var errorStreak = 0
-    /** When the internet went away during the current song (0: it didn't), and the job waiting for it. */
+    /** When the internet went away during the current song (0: it didn't). */
     private var netLostAt = 0L
-    private var netJob: Job? = null
+    private var lastNetPrepareAt = 0L
+    private var quickFails = 0
+    /** The saved queue was looked at (restored or not): saving may begin. */
+    private var queueReady = false
+    private var saveJob: Job? = null
+    /** Queue files are written one at a time, off the main thread. */
+    private val saveIo = Dispatchers.IO.limitedParallelism(1)
 
     override fun onCreate() {
         super.onCreate()
@@ -115,6 +121,7 @@ class PlaybackService : MediaLibraryService() {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 netLostAt = 0L
                 leveler.songKey = mediaItem?.mediaId
+                saveQueueSoon(player)
                 val id = mediaItem?.mediaId ?: return
                 container.recommendations.markSeen(listOf(id))
                 scope.launch { container.library.find(id)?.let { container.library.recordPlay(it) } }
@@ -125,6 +132,22 @@ class PlaybackService : MediaLibraryService() {
                     errorStreak = 0
                     netLostAt = 0L
                 }
+            }
+
+            override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
+                if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) saveQueueSoon(player)
+            }
+
+            override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) = saveQueueSoon(player)
+
+            override fun onRepeatModeChanged(repeatMode: Int) = saveQueueSoon(player)
+
+            override fun onEvents(p: Player, events: Player.Events) {
+                if (events.containsAny(
+                        Player.EVENT_PLAY_WHEN_READY_CHANGED, Player.EVENT_PLAYBACK_STATE_CHANGED,
+                        Player.EVENT_POSITION_DISCONTINUITY, Player.EVENT_MEDIA_ITEM_TRANSITION,
+                    )
+                ) savePlace(player)
             }
 
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
@@ -168,6 +191,14 @@ class PlaybackService : MediaLibraryService() {
         }
 
         watchStall(player)
+        restoreQueue(player)
+        keepPlace(player)
+        // Android refused to keep the music going in the background (Android 12+): say so in the log / reports.
+        setListener(object : androidx.media3.session.MediaSessionService.Listener {
+            override fun onForegroundServiceStartNotAllowedException() {
+                android.util.Log.w("Sangeet", "playback: Android didn't let the music go on in the background (foreground service refused)")
+            }
+        })
 
         // The session (app, notification, lock screen, headset buttons) gets the player that fades pause and play.
         val fading = FadingPlayer(player)
@@ -221,6 +252,22 @@ class PlaybackService : MediaLibraryService() {
                         if (t != null) LibraryResult.ofItem(MediaItems.fromTrack(t), null)
                         else LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE)
                     )
+                }
+
+                // The headset's play button or Android's media controls after the app was ended (report #69): the
+                // saved queue goes on where it stopped. (Only used when the player is empty.)
+                override fun onPlaybackResumption(
+                    mediaSession: MediaSession,
+                    controller: MediaSession.ControllerInfo,
+                ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = scope.future {
+                    val saved = withContext(saveIo) { QueueStore.load() }
+                        ?: throw UnsupportedOperationException("no saved queue")
+                    container.library.remember(saved.tracks)
+                    player.shuffleModeEnabled = saved.shuffle
+                    player.repeatMode = saved.repeat
+                    queueReady = true
+                    android.util.Log.i("Sangeet", "queue: resumed ${saved.tracks.size} songs at ${saved.positionMs / 1000} s (${controller.packageName})")
+                    MediaSession.MediaItemsWithStartPosition(saved.tracks.map { playable(it) }, saved.index, saved.positionMs)
                 }
 
                 override fun onAddMediaItems(
@@ -292,7 +339,8 @@ class PlaybackService : MediaLibraryService() {
     private fun isNetworkProblem(e: PlaybackException): Boolean {
         val c = (application as SangeetApplication).container
         if (c.settings.current.offlineMode) return false
-        if (!c.network.refresh().online) return true
+        // Loading failed (2xxx) with no internet. Not a decoder / audio error: that one isn't fixed by waiting.
+        if (e.errorCode in 2000..2999 && !c.network.refresh().online) return true
         if (e.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
             e.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT
         ) return true
@@ -312,47 +360,137 @@ class PlaybackService : MediaLibraryService() {
 
     /**
      * Report #41 (Oct 12): "network slow ho jaaye ya down ho jaye to instant next song pe switch na ho, 30 sec network
-     * ka wait karna hai". The song stays where it stopped and is tried again whenever the internet is there, for 30
-     * seconds. After that, a downloaded song or phone file further on plays; with none, the song waits here and goes
-     * on by itself when the internet comes back (within 10 minutes).
+     * ka wait karna hai". The song stays where it stopped and goes on when the internet is back. After 30 seconds, a
+     * downloaded song or phone file further on plays; with none, the song keeps waiting, for up to 10 minutes.
+     *
+     * Report #69 ("15-20 minute chalne ke baad app apne aap band ho jata hai songs bhi ruk jate hain"): the song used
+     * to wait in the player's failed state. Then Android took the music notification away (no foreground service),
+     * the phone slept (no wake lock, so the waiting loop stopped too) and a phone like the LAVA ended the app; the
+     * music came back only when the app was opened. Now the song is prepared again at once, in this same call, so the
+     * player never shows as stopped: it shows as loading, keeps the notification and the wake / Wi-Fi locks, and its
+     * loader tries again by itself ([NetworkRetryPolicy]) until the internet is back.
      */
     private fun waitForInternet(player: ExoPlayer) {
         val c = (application as SangeetApplication).container
-        if (netLostAt == 0L) netLostAt = System.currentTimeMillis()
-        netJob?.cancel()
-        netJob = scope.launch {
-            android.util.Log.i("Sangeet", "internet problem during a song: waiting for it (${(System.currentTimeMillis() - netLostAt) / 1000}s so far)")
-            val since = netLostAt
-            while (System.currentTimeMillis() - since < NET_WAIT_MS) {
-                delay(2_000)
-                if (player.playerError == null) return@launch // something else is playing now
-                // Ask the phone itself: the saved status can be old (report #48).
-                if (c.network.refresh().online) {
-                    player.prepare() // the same song from the same place; if it fails again, this goes on waiting
-                    return@launch
+        val now = System.currentTimeMillis()
+        if (netLostAt == 0L) netLostAt = now
+        val waited = now - netLostAt
+        // Normally each failure comes after the loader's own tries (25 s). Failing again at once, over and over, would
+        // spin: then wait a few seconds between tries (the notification may go for that moment).
+        quickFails = if (now - lastNetPrepareAt < 1_500) quickFails + 1 else 0
+        lastNetPrepareAt = now
+        if (quickFails >= 3 && waited < NET_GIVE_UP_MS) {
+            scope.launch {
+                delay(3_000)
+                if (player.playerError != null) player.prepare()
+            }
+            return
+        }
+        when {
+            waited < NET_WAIT_MS -> {
+                android.util.Log.i("Sangeet", "internet problem during a song: waiting for it (${waited / 1000}s so far)")
+                player.prepare()
+            }
+            waited < NET_GIVE_UP_MS -> {
+                val start = player.currentMediaItemIndex + 1
+                val onPhone = (start until player.mediaItemCount).firstOrNull { i ->
+                    val id = player.getMediaItemAt(i).mediaId
+                    c.downloads.localPath(id) != null || c.library.peek(id)?.source == com.sangeet.player.data.model.SourceType.LOCAL
+                }
+                if (onPhone != null) {
+                    android.util.Log.i("Sangeet", "no internet for 30 s: playing a song that's on the phone")
+                    netLostAt = 0L
+                    player.seekToDefaultPosition(onPhone)
+                    player.prepare()
+                    player.play()
+                } else {
+                    android.util.Log.i("Sangeet", "no internet for ${waited / 1000} s: the song waits for it")
+                    player.prepare()
                 }
             }
-            if (player.playerError == null) return@launch
-            netLostAt = 0L
-            val start = player.currentMediaItemIndex + 1
-            val onPhone = (start until player.mediaItemCount).firstOrNull { i ->
-                val id = player.getMediaItemAt(i).mediaId
-                c.downloads.localPath(id) != null || c.library.peek(id)?.source == com.sangeet.player.data.model.SourceType.LOCAL
+            else -> {
+                // 10 minutes: stop here. The song keeps its place, and Play goes on.
+                android.util.Log.i("Sangeet", "no internet for 10 min: stopped waiting")
+                netLostAt = 0L
             }
-            if (onPhone != null) {
-                android.util.Log.i("Sangeet", "no internet for 30 s: playing a song that's on the phone")
-                player.seekToDefaultPosition(onPhone)
-                player.prepare()
-                player.play()
-                return@launch
-            }
-            android.util.Log.i("Sangeet", "no internet for 30 s: the song waits for it")
-            val back = withTimeoutOrNull(10 * 60_000L) {
-                while (!c.network.refresh().online) delay(3_000)
-                true
-            }
-            if (back != null && player.playerError != null) player.prepare()
         }
+    }
+
+    // ------------------------------------------------------------ the queue survives the app (report #69)
+
+    /** A song as the player needs it (an HLS radio station gets its own address, see onAddMediaItems). */
+    private fun playable(t: Track): MediaItem {
+        val item = MediaItems.fromTrack(t)
+        val hls = t.streamUrl?.takeIf { it.contains(".m3u8") }
+        return if (hls != null) item.buildUpon().setUri(Uri.parse(hls)).build() else item
+    }
+
+    /** Opened after Android ended the app: the last queue comes back at the same song and place, paused. */
+    private fun restoreQueue(player: ExoPlayer) {
+        val c = (application as SangeetApplication).container
+        scope.launch {
+            val saved = runCatching { withContext(saveIo) { QueueStore.load() } }.getOrNull()
+            if (saved != null && player.mediaItemCount == 0) {
+                c.library.remember(saved.tracks)
+                if (player.mediaItemCount == 0) {
+                    player.shuffleModeEnabled = saved.shuffle
+                    player.repeatMode = saved.repeat
+                    // Not prepared: nothing loads or plays until Play.
+                    player.setMediaItems(saved.tracks.map { playable(it) }, saved.index, saved.positionMs)
+                    android.util.Log.i(
+                        "Sangeet",
+                        "queue: restored ${saved.tracks.size} songs, '${saved.tracks[saved.index].title}' at ${saved.positionMs / 1000} s (paused)",
+                    )
+                }
+            }
+            queueReady = true
+        }
+    }
+
+    /** Is the music meant to be playing (also while it loads or waits for the internet)? */
+    private fun meantToPlay(player: Player) =
+        player.playWhenReady && player.mediaItemCount > 0 &&
+            (player.playbackState == Player.STATE_READY || player.playbackState == Player.STATE_BUFFERING)
+
+    private fun savePlace(player: Player, playing: Boolean = meantToPlay(player)) {
+        if (!queueReady && player.mediaItemCount == 0) return
+        QueueStore.savePlace(player.currentMediaItem?.mediaId, player.currentPosition, playing)
+    }
+
+    /** The place every 5 s while the music plays, so a phone that ends the app loses at most a few seconds. */
+    private fun keepPlace(player: ExoPlayer) {
+        scope.launch {
+            while (true) {
+                delay(5_000)
+                if (player.isPlaying) savePlace(player)
+            }
+        }
+    }
+
+    /** The songs changed: write the list a moment later (many changes in a row are written once). */
+    private fun saveQueueSoon(player: ExoPlayer) {
+        if (!queueReady && player.mediaItemCount == 0) return
+        saveJob?.cancel()
+        saveJob = scope.launch {
+            delay(1_500)
+            val snapshot = queueSnapshot(player)
+            withContext(saveIo) { QueueStore.saveList(snapshot.first, snapshot.second, player.shuffleModeEnabled, player.repeatMode) }
+            savePlace(player)
+        }
+    }
+
+    /** The queue's songs (only ones the app knows, so nothing is saved half) and the playing one's place in them. */
+    private fun queueSnapshot(player: Player): Pair<List<Track>, Int> {
+        val lib = (application as SangeetApplication).container.library
+        val tracks = ArrayList<Track>(player.mediaItemCount)
+        var index = -1
+        for (i in 0 until player.mediaItemCount) {
+            val t = lib.peek(player.getMediaItemAt(i).mediaId) ?: continue
+            if (i == player.currentMediaItemIndex) index = tracks.size
+            tracks += t
+        }
+        if (index < 0) index = if (tracks.isEmpty()) -1 else 0
+        return tracks to index
     }
 
     // ------------------------------------------------------------ Android Auto browse tree
@@ -408,6 +546,14 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onDestroy() {
         deviceCallback?.let { getSystemService(AudioManager::class.java).unregisterAudioDeviceCallback(it) }
+        // Leaving properly: the list (if a write was waiting) and the place, as not playing.
+        (session?.player as? FadingPlayer)?.wrappedPlayer?.let { player ->
+            if (saveJob?.isActive == true) {
+                val (tracks, index) = queueSnapshot(player)
+                QueueStore.saveList(tracks, index, player.shuffleModeEnabled, player.repeatMode)
+            }
+            savePlace(player, playing = false)
+        }
         scope.cancel()
         session?.run {
             player.release()
@@ -426,6 +572,7 @@ class PlaybackService : MediaLibraryService() {
         const val CHARTS = "charts"
         const val CHART_PREFIX = "chart:"
         const val NET_WAIT_MS = 30_000L
+        const val NET_GIVE_UP_MS = 10 * 60_000L
 
         val HEADSET_TYPES = setOf(
             AudioDeviceInfo.TYPE_WIRED_HEADSET,

@@ -42,7 +42,7 @@ object AppExits {
     private fun unexpectedR(context: Context): String? {
         // Older than 3 days isn't news (the first run of this version looks back over what Android still keeps).
         val seen = maxOf(prefs(context).getLong(SEEN, 0L), System.currentTimeMillis() - 3 * 86_400_000L)
-        val all = recent(context, 10).filter { it.timestamp > seen && isUnexpected(it) }
+        val all = recent(context, 10).filter { it.timestamp > seen && (isUnexpected(it) || (whilePlaying(it) && endedByPhone(it))) }
         val exit = all.firstOrNull() ?: return null
         // A crash on every start sent five reports in two minutes (#80-#84): one in 6 hours, the next one counts them.
         if (System.currentTimeMillis() - prefs(context).getLong(SENT_AT, 0L) < 6 * 3_600_000L) return null
@@ -72,6 +72,31 @@ object AppExits {
     private fun recent(context: Context, n: Int): List<ApplicationExitInfo> = runCatching {
         context.getSystemService(ActivityManager::class.java).getHistoricalProcessExitReasons(context.packageName, 0, n)
     }.getOrDefault(emptyList())
+
+    /**
+     * The phone ended the app while music was playing (QueueStore saw no pause before the end), not an update, a
+     * crash or the user. Android 10 and older can't say why: then any end while playing counts.
+     */
+    fun stoppedByPhoneWhilePlaying(context: Context): Boolean {
+        if (com.sangeet.player.playback.QueueStore.stoppedWhilePlayingAt == 0L) return false
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return true
+        return recent(context, 10).any { whilePlaying(it) && endedByPhone(it) }
+    }
+
+    /** This exit came while the music played (the place was saved as playing up to 2 minutes before). */
+    @RequiresApi(Build.VERSION_CODES.R)
+    private fun whilePlaying(e: ApplicationExitInfo): Boolean {
+        val at = com.sangeet.player.playback.QueueStore.stoppedWhilePlayingAt
+        return at > 0L && e.timestamp >= at - 1_000L && e.timestamp - at < 120_000L
+    }
+
+    /** Android or the phone's own battery / memory manager ended it (not an update, a crash or the user). */
+    @RequiresApi(Build.VERSION_CODES.R)
+    private fun endedByPhone(e: ApplicationExitInfo): Boolean = when (e.reason) {
+        ApplicationExitInfo.REASON_LOW_MEMORY, ApplicationExitInfo.REASON_SIGNALED, ApplicationExitInfo.REASON_OTHER,
+        ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE, ApplicationExitInfo.REASON_UNKNOWN -> true
+        else -> Build.VERSION.SDK_INT >= 33 && e.reason == ApplicationExitInfo.REASON_FREEZER
+    }
 
     @RequiresApi(Build.VERSION_CODES.R)
     private fun isUnexpected(e: ApplicationExitInfo): Boolean {
@@ -113,7 +138,8 @@ object AppExits {
         val time = SimpleDateFormat("MMM d HH:mm", Locale.US).format(Date(e.timestamp))
         val mem = "${e.pss / 1024} MB used"
         val note = e.description?.takeIf { it.isNotBlank() }?.take(120)?.let { ", \"$it\"" }.orEmpty()
-        return "$time $reason, $state, $mem$note"
+        val music = if (whilePlaying(e)) ", music was playing" else ""
+        return "$time $reason, $state$music, $mem$note"
     }
 
     /** For a freeze: the first lines of the main thread's stack. For a native crash (Android 12+): its tombstone. */

@@ -1,5 +1,26 @@
 [
   {
+    "date": "2026-12-16",
+    "title": "Music keeps playing",
+    "items": [
+      {
+        "on": "android",
+        "type": "fix",
+        "text": "Music keeps playing when the internet drops"
+      },
+      {
+        "on": "android",
+        "type": "new",
+        "text": "Last song comes back after the app closes"
+      },
+      {
+        "on": "android",
+        "type": "new",
+        "text": "Headset button resumes the last song"
+      }
+    ]
+  },
+  {
     "date": "2026-12-13",
     "title": "Playback fixes",
     "items": [
