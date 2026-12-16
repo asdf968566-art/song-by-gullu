@@ -17,13 +17,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.DownloadForOffline
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -31,9 +36,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.sangeet.player.data.PlaylistShare
 import com.sangeet.player.data.model.Track
 import com.sangeet.player.ui.LocalAppContainer
 import com.sangeet.player.ui.components.Artwork
+import com.sangeet.player.ui.components.PlaylistShareSheet
 import com.sangeet.player.ui.components.formatDuration
 import com.sangeet.player.ui.theme.Sangeet
 import com.sangeet.player.ui.theme.playButtonStyle
@@ -50,6 +57,8 @@ fun CollectionHeader(
     artwork: String? = tracks.firstOrNull()?.artworkUrl,
     /** Play starts at a random song, shuffled (playlists; a report on Oct 10: "har baar random song"). */
     playShuffled: Boolean = false,
+    /** A Share button that makes a link of the list (owner, Dec 16); off where sharing makes no sense. */
+    shareable: Boolean = true,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val c = LocalAppContainer.current
@@ -58,6 +67,9 @@ fun CollectionHeader(
     val context = LocalContext.current
     val totalMs = tracks.sumOf { it.durationMs }
     val onlineTracks = tracks.filter { it.source.isOnline }
+    val canShare = remember(tracks) { PlaylistShare.canShare(tracks) } && shareable
+    var sharing by remember { mutableStateOf(false) }
+    if (sharing) PlaylistShareSheet(title, tracks, artwork) { sharing = false }
 
     Column(
         Modifier
@@ -96,6 +108,11 @@ fun CollectionHeader(
                         Toast.makeText(context, "Downloading ${if (onlineTracks.size == 1) "1 song" else "${onlineTracks.size} songs"}", Toast.LENGTH_SHORT).show()
                     }
                 }) { Icon(Icons.Rounded.DownloadForOffline, "Download all", tint = spec.muted, modifier = Modifier.size(28.dp)) }
+            }
+            if (canShare) {
+                IconButton(onClick = { sharing = true }) {
+                    Icon(Icons.Rounded.Share, "Share playlist", tint = spec.muted, modifier = Modifier.size(26.dp))
+                }
             }
             actions()
             Spacer(Modifier.weight(1f))
