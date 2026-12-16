@@ -754,6 +754,64 @@ def main():
     step("Shared playlist: Save to your playlists", lambda: tap("Save to your playlists", wait=3), saved_shared)
     back()
 
+    # Owner, Dec 16: a playlist out to other apps (a YouTube playlist link, the song list for Spotify / Apple Music via
+    # TuneMyMusic, a CSV file).
+    def walk55_share():
+        relaunch()
+        go_tab("Your Library")
+        if not tap("Walk55", scroll=3, wait=3) or not tap("Share playlist", wait=3):
+            return False
+        return find("Export to other apps") is not None or (swipe_up() or True) and find("Export to other apps") is not None
+    def export_youtube():
+        if not walk55_share() or not tap("YouTube playlist", wait=2):
+            return False
+        for _ in range(45):
+            if any("export: YouTube" in l for l in adb("logcat", "-d").splitlines()):
+                break
+            time.sleep(2)
+        line = next((l for l in adb("logcat", "-d").splitlines() if "export: YouTube" in l), "")
+        print("youtube export: " + (line or "no log line"))
+        back()
+        return " 0 of " not in line and bool(line)  # YouTube search is often blocked on CI: then a warning
+    def youtube_link():
+        line = next((l for l in adb("logcat", "-d").splitlines() if "export: YouTube" in l), "")
+        return "watch_videos?video_ids=" in line, line[line.find("export:"):][:200]
+    step("Export: YouTube playlist", export_youtube, youtube_link)
+    def watch_videos_works():
+        # The link format itself, checked from the runner: YouTube should answer with a redirect to a playlist.
+        import urllib.request
+        class NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, *a, **k):
+                return None
+        try:
+            urllib.request.build_opener(NoRedirect).open(
+                urllib.request.Request("https://www.youtube.com/watch_videos?video_ids=BddP6PYo2gs,kJQP7kiw5Fk",
+                                       headers={"User-Agent": "Mozilla/5.0"}), timeout=20)
+            print("watch_videos: no redirect")
+            return False
+        except urllib.error.HTTPError as e:
+            where = e.headers.get("Location", "")
+            print(f"watch_videos: HTTP {e.code} → {where[:160]}")
+            return "list=" in where
+        except Exception as e:  # noqa: BLE001
+            print(f"watch_videos: {e}")
+            return False
+    step("Export: YouTube link format makes a playlist (from the runner)", watch_videos_works)
+    def export_list():
+        return walk55_share() and tap("Spotify, Apple Music & others", wait=4)
+    def list_copied():
+        line = next((l for l in adb("logcat", "-d").splitlines() if "export: song list copied" in l), "")
+        return bool(line), line[line.find("export:"):] or "no log line"
+    step("Export: song list for Spotify & others", export_list, list_copied)
+    back()
+    def export_csv():
+        return walk55_share() and tap("Song list file (CSV)", wait=4)
+    def csv_made():
+        line = next((l for l in adb("logcat", "-d").splitlines() if "export: csv" in l), "")
+        return "Walk55" in line, line[line.find("export:"):] or "no log line"
+    step("Export: song list file (CSV)", export_csv, csv_made)
+    back()
+
     # Download status screen: the downloaded song must be listed there.
     fresh()
     go_tab("Your Library")

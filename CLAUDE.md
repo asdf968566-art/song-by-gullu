@@ -926,6 +926,20 @@ request the owner made, in order.
     the Sangeet app" (`intent://playlist?…`).
   - UI walk: "Playlist: Share → Copy link", "Shared playlist link opens in the app", "Shared playlist: Save to your
     playlists" (playlist Walk55).
+  - **Export to other apps** (same day, owner: "jaise youtube se import kr skta hu waise hi mere app se bhi export kar
+    share kr sku"), in the same sheet / menu. `data/PlaylistExport.kt`:
+    - "YouTube playlist" (Android only, not the Play version): `YouTubeSource.idFor` finds each song's YouTube Music
+      id (same clean name +2, length within 20 s +1; a YouTube song keeps its own), 4 searches at a time, ≤ 300
+      songs. Then `youtube.com/watch_videos?video_ids=…` (50 a link) makes a YouTube playlist that can be saved
+      there. One link opens at once; more show as "Open in YouTube (songs 51–100)". There's also Share YouTube link.
+      The website can't search YouTube (no CORS, small API quota), so it has no YouTube row.
+    - "Spotify, Apple Music & others": copies "Singer - Title" lines and opens TuneMyMusic (free; source "Free
+      text"). No app has a keyless API to make a Spotify / Apple Music playlist.
+    - "Song list file (CSV)": Exportify's columns (Track Name, Artist Name(s), Album Name, Duration (ms)), shared
+      through FileProvider `cache/share/` (web: `navigator.share` with the file, else a download).
+    - Logs `export: YouTube N of M songs found, K links …`, `export: song list copied`, `export: csv`. UI walk steps
+      "Export: …" (YouTube search is often blocked on CI, so that step may only warn). A runner-side step checks
+      that `watch_videos` still redirects to a `list=`.
 - **YouTube Shorts channel** (Oct 20, owner sent reels about "faceless" AI YouTube channels: "saare viral video dekh
   … cartoon, motion video, ai made movie … bna aur upload kar … monotize krwa"; "upload bhi tu kr, permission de
   dunga"; then "sirf shorts nhi, full movie, cartoon, ramayan, mahabharat"). Not part of the apps:
