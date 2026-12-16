@@ -473,8 +473,12 @@ class PlaybackService : MediaLibraryService() {
         saveJob?.cancel()
         saveJob = scope.launch {
             delay(1_500)
-            val snapshot = queueSnapshot(player)
-            withContext(saveIo) { QueueStore.saveList(snapshot.first, snapshot.second, player.shuffleModeEnabled, player.repeatMode) }
+            // Everything from the player is read here, on the main thread (ExoPlayer allows no other); only the
+            // file is written off it.
+            val (tracks, index) = queueSnapshot(player)
+            val shuffle = player.shuffleModeEnabled
+            val repeat = player.repeatMode
+            withContext(saveIo) { QueueStore.saveList(tracks, index, shuffle, repeat) }
             savePlace(player)
         }
     }
