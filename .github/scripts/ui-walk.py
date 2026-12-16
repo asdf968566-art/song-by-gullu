@@ -287,7 +287,14 @@ def main():
         # The header reads "This week's most played • 50 songs • 3 hr 10 min".
         head = find("This week's most played", contains=True)
         rows = [n["text"] for n in nodes(dump()) if n["text"] in ("1", "2", "3")]
-        return head is not None and len(rows) >= 2, f"{(head or {}).get('text') or 'no header'}; numbered rows: {rows}"
+        if len(set(rows)) < 2:
+            # Since the queue comes back after a restart, the mini player shows here too and row 2 can sit just
+            # below it: scroll a little and look again.
+            w, h = screen()
+            sh(f"input swipe {w // 2} {int(h * 0.6)} {w // 2} {int(h * 0.35)} 500")
+            time.sleep(2)
+            rows += [n["text"] for n in nodes(dump()) if n["text"] in ("1", "2", "3") and n["text"] not in rows]
+        return head is not None and len(set(rows)) >= 2, f"{(head or {}).get('text') or 'no header'}; numbered rows: {rows}"
     step("Home: Sangeet Top 50 → See all", top50, top50_listed)
     back()
     relaunch()
