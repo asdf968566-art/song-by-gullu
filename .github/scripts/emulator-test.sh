@@ -5,7 +5,17 @@ PKG=com.sangeet.player
 APK=$(ls apk/*.apk | head -1)
 mkdir -p out
 
-fail() { echo "❌ $1"; adb logcat -d > out/logcat.txt; adb exec-out screencap -p > out/fail.png || true; exit 1; }
+fail() {
+  echo "❌ $1"
+  adb logcat -d > out/logcat.txt
+  adb exec-out screencap -p > out/fail.png || true
+  # The app's own lines in the job log too (artifacts can't always be downloaded).
+  echo "--- app log (last 80 lines) ---"
+  grep -E " (Sangeet|ExoPlayerImplInternal|MediaSessionService|MediaSessionImpl|MediaButtonReceiver|AndroidRuntime)\b" out/logcat.txt | tail -80
+  echo "--- media session ---"
+  adb shell dumpsys media_session | grep -E "package=|state=PlaybackState|description=" | head -10
+  exit 1
+}
 
 adb install -r -g "$APK" || fail "APK install nahi hua"
 adb logcat -c
