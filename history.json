@@ -478,7 +478,7 @@
   "views": 2,
   "likes": 1,
   "comments": 0,
-  "score": 0.6
+  "score": 0.5
  },
  {
   "date": "20261108-1230",
@@ -670,7 +670,7 @@
   "views": 3,
   "likes": 0,
   "comments": 0,
-  "score": 0.2
+  "score": 0.1
  },
  {
   "date": "20261127-2150",
@@ -779,7 +779,7 @@
   "views": 1,
   "likes": 1,
   "comments": 0,
-  "score": 2.9
+  "score": 2.4
  },
  {
   "date": "20261210-0350",
@@ -847,6 +847,24 @@
   },
   "voice": "edge",
   "youtube": "9iC4tHPODaM",
-  "file": "short-20261215-1031.mp4"
+  "file": "short-20261215-1031.mp4",
+  "views": 0,
+  "likes": 0,
+  "comments": 0,
+  "score": 0.0
+ },
+ {
+  "date": "20261216-2136",
+  "kind": "short",
+  "format": "today's trend turned into an original horror or suspense story (use one of today's top searched topics in India as the setting, never real people)",
+  "title": "सर्द रात का नीला खंभा 🥶😱 | Winter Horror Story #shorts",
+  "seconds": 47.0,
+  "pictures": {
+   "pollinations": 8,
+   "reused": 2
+  },
+  "voice": "edge",
+  "youtube": "o6K03KctZGY",
+  "file": "short-20261216-2136.mp4"
  }
 ]
