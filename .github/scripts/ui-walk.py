@@ -287,7 +287,14 @@ def main():
         # The header reads "This week's most played • 50 songs • 3 hr 10 min".
         head = find("This week's most played", contains=True)
         rows = [n["text"] for n in nodes(dump()) if n["text"] in ("1", "2", "3")]
-        return head is not None and len(rows) >= 2, f"{(head or {}).get('text') or 'no header'}; numbered rows: {rows}"
+        if len(set(rows)) < 2:
+            # Since the queue comes back after a restart, the mini player shows here too and row 2 can sit just
+            # below it: scroll a little and look again.
+            w, h = screen()
+            sh(f"input swipe {w // 2} {int(h * 0.6)} {w // 2} {int(h * 0.35)} 500")
+            time.sleep(2)
+            rows += [n["text"] for n in nodes(dump()) if n["text"] in ("1", "2", "3") and n["text"] not in rows]
+        return head is not None and len(set(rows)) >= 2, f"{(head or {}).get('text') or 'no header'}; numbered rows: {rows}"
     step("Home: Sangeet Top 50 → See all", top50, top50_listed)
     back()
     relaunch()
@@ -774,6 +781,10 @@ def main():
             lost["at"] = now_title()
             time.sleep(10)
             lost["after"] = now_title()
+            # Report #69: while it waits, the music keeps its notification (a foreground service), so a phone like
+            # the LAVA doesn't end the app.
+            svc = sh(f"dumpsys activity services {PKG}")
+            lost["fg"] = "isForeground=true" in svc
         finally:
             net(True)
         for _ in range(30):
@@ -784,9 +795,77 @@ def main():
         return True
     def stayed():
         log = [l for l in adb("logcat", "-d").splitlines() if "internet" in l and re.search(r"\sSangeet\s*:", l)][-4:]
-        good = bool(lost.get("at")) and lost.get("at") == lost.get("after") == lost.get("back") and playing()
-        return good, f"offline: {lost.get('at')} → {lost.get('after')}; back online: {lost.get('back')}, playing={playing()}\n" + "\n".join(log)
+        good = bool(lost.get("at")) and lost.get("at") == lost.get("after") == lost.get("back") and playing() and lost.get("fg")
+        return good, (f"offline: {lost.get('at')} → {lost.get('after')} (foreground service: {lost.get('fg')}); "
+                      f"back online: {lost.get('back')}, playing={playing()}\n" + "\n".join(log))
     step("No internet during a song: waits on it, then plays", no_internet, stayed)
+
+    # Report #69: the phone ends the app while it plays (the LAVA's PriScreenOffKiller: a plain kill, no goodbye).
+    # The next open shows the same song at the same place, paused, and Play goes on from there. The headset's play
+    # button does the same without opening the app (MediaButtonReceiver → onPlaybackResumption).
+    def kill_app():
+        pid = sh(f"pidof {PKG}").strip().split()
+        if not pid:
+            return False
+        sh(f"su 0 kill -9 {pid[0]}")
+        time.sleep(2)
+        if pid[0] in sh(f"pidof {PKG}").split():  # no su on this image: adb root
+            adb("root")
+            time.sleep(3)
+            adb("wait-for-device")
+            sh(f"kill -9 {pid[0]}")
+            time.sleep(2)
+        return pid[0] not in sh(f"pidof {PKG}").split()
+    def mark(m):
+        sh(f"log -t SangeetWalk {m}")
+    def lines_after(m, word):
+        out = adb("logcat", "-d").splitlines()
+        at = max([i for i, l in enumerate(out) if m in l and "SangeetWalk" in l] or [0])
+        return [l for l in out[at:] if word in l]
+    gone = {}
+    def end_while_playing():
+        fresh(play=True)
+        time.sleep(15)
+        gone["title"] = now_title()
+        gone["playing"] = playing()
+        sh("input keyevent KEYCODE_HOME")
+        time.sleep(2)
+        mark("reopen-69")  # before the kill: Android may start the playback service again by itself right after it
+        gone["killed"] = kill_app()
+        time.sleep(2)
+        sh(f"am start -W -n {PKG}/.MainActivity")
+        time.sleep(8)
+        return True
+    def came_back():
+        restored = lines_after("reopen-69", "queue: restored")
+        m = re.search(r"at (\d+) s", restored[-1]) if restored else None
+        place = int(m.group(1)) if m else -1
+        same = bool(gone.get("title")) and now_title() == gone.get("title")
+        good = gone.get("playing") and gone.get("killed") and same and place >= 6 and not playing()
+        return good, (f"before: '{gone.get('title')}' (playing {gone.get('playing')}, killed {gone.get('killed')}); "
+                      f"after: '{now_title()}', paused {not playing()}; " + (restored[-1].split(': ', 1)[-1] if restored else "no 'queue: restored' line"))
+    step("Phone ends the app while playing: the song comes back at its place", end_while_playing, came_back)
+    def play_on():
+        sh("input keyevent KEYCODE_MEDIA_PLAY")
+        return True
+    step("After that, Play goes on with the same song", play_on,
+         lambda: (playing_soon(30) and now_title() == gone.get("title"), f"playing: {playing()}, '{now_title()}'"))
+    def headset_after_end():
+        time.sleep(8)
+        sh("input keyevent KEYCODE_HOME")
+        time.sleep(2)
+        mark("headset-69")
+        gone["killed2"] = kill_app()
+        time.sleep(3)
+        sh("input keyevent KEYCODE_MEDIA_PLAY")
+        return True
+    def headset_played():
+        ok = playing_soon(30)
+        log = lines_after("headset-69", "queue: re")
+        return (bool(gone.get("killed2")) and ok and now_title() == gone.get("title"),
+                f"killed {gone.get('killed2')}, playing {ok}, '{now_title()}'; " + (log[-1].split(': ', 1)[-1] if log else "no queue line"))
+    step("Headset play button after the app was ended: the music goes on", headset_after_end, headset_played)
+    sh("input keyevent KEYCODE_MEDIA_PAUSE")
 
     # ---------------------------------------------------------------- tabs: tapping a tab goes to its own screen
     fresh()

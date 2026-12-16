@@ -73,6 +73,8 @@ object Diagnostics {
                     (playing.current?.let { "playing from ${it.source.label}${if (playing.isPlaying) "" else " (paused)"}" } ?: "nothing playing"),
             )
         }
+        // Report #69: is the app let run in the background on this phone?
+        runCatching { com.sangeet.player.playback.KeepPlaying.describe(context) }.getOrNull()?.let { appendLine("- Background: $it") }
         if (screens.isNotEmpty()) appendLine("- Screens, last one open: ${screens.joinToString(" → ")}")
         // Why Android ended the app before (report #69): memory, battery saver, a native crash…
         runCatching { AppExits.text(context) }.getOrNull()?.let { appendLine(it) }

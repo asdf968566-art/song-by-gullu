@@ -863,6 +863,47 @@ request the owner made, in order.
   - Still open (told the owner): Genius answers 403 (Cloudflare challenge) from CI, so the lyrics-line search can't be
     checked there (may work from phones); `yt-servers.json` is empty (web "YouTube in background" falls back to the
     iframe); no iPhone listening messages on ntfy in the last 12 h; the web play button's label stays "Play".
+- **App report #105 (Dec 12–13, LAVA LXX525, build 409)**, fixed by PR #106 (made in another Claude session from the
+  fork `Mahi2124-mj`, merged Dec 13, build 416 green). Android only.
+  - Start-up crash "lateinit property container has not been initialized" 5× in a row: WorkManager (androidx.startup)
+    ran the download queue job before `Application.onCreate` had built the container. `SangeetApplication.container`
+    now makes a background caller wait for it (≤ 30 s); the main thread never waits.
+  - "Songs load to 100% but don't play": every player gets its own `LoudnessLeveler` (`EqualizerManager.newLeveler()`;
+    an audio processor belongs to one audio sink); levelling that throws passes the sound through unchanged.
+  - `PlaybackService.watchStall`: playing + READY + > 5 s loaded but the position doesn't move for 8 s → log
+    `playback stalled: …` and restart the song there once.
+- **#69 again (Dec 16, owner: "69 wala bhi fix kr de").** No report since build 301 showed an end while playing, but
+  three real gaps were found. Android only.
+  - **Internet wait kept the music alive in name only:** a network error left the player in its failed (IDLE) state for
+    the 30 s / 10 min wait. Media3 1.5 then removes the notification and leaves the foreground (`shouldShowNotification`
+    needs a non-IDLE player), ExoPlayer drops its wake / Wi-Fi lock, the waiting loop stops when the CPU sleeps, and a
+    phone like the LAVA (PriScreenOffKiller) ends the app; music came back only when the app was opened. Now
+    `waitForInternet` calls `player.prepare()` at once inside `onPlayerError` (Media3 coalesces player-info updates
+    per looper message, so the notification never sees IDLE), and `NetworkRetryPolicy` (min retry count
+    `Int.MAX_VALUE`) retries a connection problem for 25 s per load task (`onLoadTaskConcluded`) while the player
+    shows BUFFERING. After 30 s a downloaded song further on plays; else it keeps waiting up to 10 min
+    (`NET_GIVE_UP_MS`), then stops with the song kept. A failure again within 1.5 s three times → 3 s pauses (no
+    spin). `isNetworkProblem` only counts load errors (2xxx) as "offline". Media3's
+    `onForegroundServiceStartNotAllowedException` is logged.
+  - **The queue survives the app:** `playback/QueueStore.kt` keeps the queue (up to 500 songs around the playing one,
+    full `Track` JSON, `filesDir/queue.json`, written 1.5 s after a change on a single IO thread) and the song / place /
+    "playing" flag (SharedPreferences `queue`, on every player event and every 5 s while playing). The service
+    restores it paused on start (`restoreQueue`, log `queue: restored N songs, '…' at X s (paused)`), so the next open
+    shows the last song and Play goes on there. `onPlaybackResumption` + `playback/ResumeButtonReceiver.kt` (a
+    `MediaButtonReceiver` that starts the service only when a queue is saved) let the headset / car play button and
+    Android's media controls go on after the app was ended (log `queue: resumed …`).
+  - **Knowing when the phone stopped the music:** `QueueStore.init` (Application.onCreate) turns a "playing" flag left
+    by a run that ended without a pause into `ended_playing_at` (`stoppedWhilePlayingAt`, kept 3 days, matched to
+    Android's exit reasons by time). `AppExits` then counts such an exit as unexpected even when Android
+    says "in the background", and adds ", music was playing". `KeepPlaying.shouldAskAgain` shows "Music stopped … Allow
+    Sangeet to keep playing in the background?" again (once per stop, every 2 days at most, not on the emulator, not
+    when allowed).
+    Reports have a "Background:" line (keep playing allowed or not, background restricted, standby bucket, last run
+    ended while playing).
+  - UI walk: "No internet during a song" also needs `isForeground=true` for the service while offline; new steps
+    "Phone ends the app while playing: the song comes back at its place" (`su 0 kill -9`, reopen, `queue: restored` at
+    ≥ 6 s, paused), "After that, Play goes on with the same song", "Headset play button after the app was ended: the
+    music goes on" (kill, then `KEYCODE_MEDIA_PLAY`).
 - **YouTube Shorts channel** (Oct 20, owner sent reels about "faceless" AI YouTube channels: "saare viral video dekh
   … cartoon, motion video, ai made movie … bna aur upload kar … monotize krwa"; "upload bhi tu kr, permission de
   dunga"; then "sirf shorts nhi, full movie, cartoon, ramayan, mahabharat"). Not part of the apps:
