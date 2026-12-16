@@ -180,6 +180,28 @@ class YouTubeSource : OnlineSource {
         return videoId((near ?: items.first()).url)
     }
 
+    /**
+     * A song's YouTube id for "Export to YouTube" (owner, Dec 16): its own, else the YouTube Music song with the same
+     * name and / or a length within 20 s (the same name counts more). Null when no result fits.
+     */
+    suspend fun idFor(track: Track): String? {
+        if (off) return null
+        if (track.source == SourceType.YOUTUBE) return track.sourceId
+        val singer = track.artist.substringBefore(",").trim()
+        val hits = runCatching { musicSearch("${track.title.substringBefore(" (")} $singer".trim()) }
+            .getOrNull().orEmpty().take(8)
+        val name = com.sangeet.player.data.SameSong.cleanTitle(track.title)
+        val want = track.durationMs / 1000
+        fun score(i: Int, t: Track): Double {
+            val title = com.sangeet.player.data.SameSong.cleanTitle(t.title)
+            val same = name.isNotEmpty() && (title == name || title.startsWith(name) || name.startsWith(title))
+            val near = want > 0 && t.durationMs > 0 && kotlin.math.abs(t.durationMs / 1000 - want) <= 20
+            return (if (same) 2.0 else 0.0) + (if (near) 1.0 else 0.0) - i * 0.01
+        }
+        return hits.withIndex().map { (i, t) -> t to score(i, t) }.filter { it.second >= 0.9 }
+            .maxByOrNull { it.second }?.first?.sourceId
+    }
+
     /** First YouTube Music result for "title artist" (to start a YouTube radio from any song). */
     suspend fun find(title: String, artist: String): Track? =
         if (off) null else runCatching { musicSearch("$title $artist").firstOrNull() }.getOrNull()

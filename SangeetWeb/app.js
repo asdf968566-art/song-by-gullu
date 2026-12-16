@@ -1289,7 +1289,30 @@ const PlShare = {
       ['X (Twitter)', () => open(`https://twitter.com/intent/tweet?text=${enc(text)}&url=${enc(l.url)}`)],
       ['Copy link', () => (navigator.clipboard ? navigator.clipboard.writeText(both) : Promise.reject())
         .then(() => toast('Link copied'), () => prompt('Copy this link', l.url))],
+      // Out to other apps (owner, Dec 16): the song list for TuneMyMusic (Spotify, Apple Music, YouTube Music…), or a file.
+      ['Spotify, Apple Music & others', () => {
+        const list = this.songList(tracks);
+        const copied = navigator.clipboard ? navigator.clipboard.writeText(list) : Promise.reject();
+        open('https://www.tunemymusic.com/');
+        copied.then(() => toast('Song list copied. In TuneMyMusic, choose Free text and paste it.', 5000), () => prompt('Copy the song list', list));
+      }],
+      ['Song list file (CSV)', () => this.csvFile(name, tracks)],
     ]);
+  },
+  /** One "Singer - Title" line a song (TuneMyMusic / Soundiiz free text; Sangeet's Import reads it too). */
+  songList: (tracks) => tracks.map((t) => { const s = (t.artist || '').split(',')[0].trim(); return s ? `${s} - ${t.title}` : t.title; }).join('\n'),
+  /** Exportify's columns, which most playlist converters read: shared as a file, or downloaded. */
+  csvFile(name, tracks) {
+    const cell = (x) => `"${String(x || '').replace(/"/g, '""')}"`;
+    const csv = 'Track Name,Artist Name(s),Album Name,Duration (ms)\n'
+      + tracks.map((t) => [cell(t.title), cell(t.artist), cell(t.album), (t.dur || 0) * 1000].join(',')).join('\n') + '\n';
+    const fname = (String(name).replace(/[^\p{L}\p{N} _-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 60) || 'Sangeet playlist') + '.csv';
+    const file = new File([csv], fname, { type: 'text/csv' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: name }).catch(() => {}); return; }
+    const a = h('a', { href: URL.createObjectURL(file), download: fname });
+    document.body.append(a);
+    a.click();
+    a.remove();
   },
   /** Opened a shared playlist link: show its songs (Play, Save), and on Android offer the app. */
   async fromHash() {
