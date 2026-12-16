@@ -1,0 +1,31 @@
+{
+  // MediOrder on Cloudflare: one Worker (API) + static web app + D1 database.
+  // Live at https://mediorder.vivekyadav200405.workers.dev. SETUP_CODE is a Worker secret (not here).
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mediorder",
+  "account_id": "bad5ae43be6455b736a8e15c6932ea78",
+  "main": "src/server/index.ts",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/.well-known/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "mediorder",
+      "database_id": "3fd66ad8-53cd-4ba3-b8d8-ba9853989db9",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // 01:00 India time: batches that expired stop counting as stock.
+  "triggers": { "crons": ["30 19 * * *"] },
+  "observability": { "enabled": true },
+  "workers_dev": true,
+  "vars": {
+    // The Android app (android/, package com.mediorder.app) and the SHA-256 of its signing key android/app/mediorder.jks.
+    "ASSET_LINKS": "[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"android_app\",\"package_name\":\"com.mediorder.app\",\"sha256_cert_fingerprints\":[\"34:D1:DC:3B:ED:C2:BE:50:96:85:A2:05:59:42:44:67:A4:36:D5:4A:BF:83:B6:F1:24:5E:43:0F:0E:99:5C:F7\"]}}]"
+  }
+}
