@@ -94,7 +94,8 @@ request the owner made, in order.
 - **Build APK** (`build-apk.yml`): build release (R8) → api-check → emulator-test (API 30;
   `.github/scripts/emulator-test.sh` plays Audius/JioSaavn/YouTube songs, checks downloads, memory, startup, then
   `ui-walk.py` taps every tab/button/option, ~88 steps, with screenshots) → on `main` publishes `Sangeet.apk` to
-  release `latest`. Daily 02:41 UTC run opens an issue if it fails.
+  release `latest`. Dec 17: only when something in `Sangeet/` changed since the `latest` tag's commit, so merging another
+  project doesn't send phones an update that changes nothing. Daily 02:41 UTC run opens an issue if it fails.
   It also builds **`Sangeet.aab`** (Android App Bundle for the Google Play Console) and puts it in the same
   `latest` release: https://github.com/asdf968566-art/song-by-gullu/releases/download/latest/Sangeet.aab
   The .aab is signed with a private upload key when the secrets `UPLOAD_KEYSTORE_B64` (base64 .jks),
