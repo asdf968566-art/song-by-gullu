@@ -94,7 +94,8 @@ request the owner made, in order.
 - **Build APK** (`build-apk.yml`): build release (R8) → api-check → emulator-test (API 30;
   `.github/scripts/emulator-test.sh` plays Audius/JioSaavn/YouTube songs, checks downloads, memory, startup, then
   `ui-walk.py` taps every tab/button/option, ~88 steps, with screenshots) → on `main` publishes `Sangeet.apk` to
-  release `latest`. Daily 02:41 UTC run opens an issue if it fails.
+  release `latest`. Dec 17: only when something in `Sangeet/` changed since the `latest` tag's commit, so merging another
+  project doesn't send phones an update that changes nothing. Daily 02:41 UTC run opens an issue if it fails.
   It also builds **`Sangeet.aab`** (Android App Bundle for the Google Play Console) and puts it in the same
   `latest` release: https://github.com/asdf968566-art/song-by-gullu/releases/download/latest/Sangeet.aab
   The .aab is signed with a private upload key when the secrets `UPLOAD_KEYSTORE_B64` (base64 .jks),
@@ -1081,6 +1082,30 @@ Own project in `DXScreenMonitor/` (package `com.dxdepartment.screenmonitor`), sh
   Don't commit `server/public/` (CI builds it). Kotlin gotcha hit: a method named `onSignal` inside a class with an
   outer `onSignal` caused "recursive type" — renamed to `handleSignal`.
 - Next: Milestone 4 on the real Pixel; on-device WebRTC E2E; load test / SFU (9).
+
+## 4d. MediOrder (Dec 16–17) — app for a medicine wholesaler and their customers
+
+Owner's ask (Dec 16): "ek medicine supply ka whole sale wale bande ke liye pura app bna ke de uske customer ke liye sb
+complete package". Owner's picks: medicine app first, Cloudflare hosting, the wholesaler uses no software today (so
+the app does all billing). Own project in `MediOrder/`, shares nothing with Sangeet. Read `MediOrder/README.md`.
+- Cloudflare Worker (Hono) + D1 + Preact/Vite PWA (`web/`) + Android TWA (`android/`, package `com.mediorder.app`,
+  key `android/app/mediorder.jks` committed on purpose; its SHA-256 is in `wrangler.jsonc` vars.ASSET_LINKS, CI checks
+  they match). Roles: owner, staff, delivery, customer (signs up with drug licence, the shop approves).
+- Live: https://mediorder.vivekyadav200405.workers.dev (owner's Cloudflare account `bad5ae43be6455b736a8e15c6932ea78`,
+  D1 `mediorder` = `3fd66ad8-53cd-4ba3-b8d8-ba9853989db9`). APK: release `mediorder` →
+  https://github.com/asdf968566-art/song-by-gullu/releases/download/mediorder/MediOrder.apk
+- First run: whoever opens the site first sees "Set up your wholesale shop" and needs the **setup code** (Worker secret
+  `SETUP_CODE`, random, given to the owner in chat on Dec 17; single use: setup closes once the owner exists). Never
+  write it in the repo.
+- Deploy: `mediorder.yml` = typecheck + `npm test` (API + Pixel 7 screen tests on local Workers) + APK on every push;
+  on main it publishes the APK and deploys only if the repo secret `CLOUDFLARE_API_TOKEN` exists (the session proxy
+  can't set secrets). Without it, a session with the Cloudflare connector deploys: create a 1-hour account token
+  (Workers Scripts Write, D1 Write, Account Settings Read) with `POST /accounts/{id}/tokens`, run
+  `npx wrangler d1 migrations apply DB --remote` + `npx wrangler deploy` in `MediOrder/`, then delete the token.
+  The account also has the owner's unrelated Worker `savesave`: don't touch it.
+- Gotchas: Preact `JSX.InputHTMLAttributes` (not `HTMLAttributes`) for input props; `useLoad` never returns data of
+  another address (a report must not draw another report's numbers); `npm test` builds first (the local Worker serves
+  `dist/`); the Gradle Kotlin script can't use `java.net.URI` (resolves to the `java` extension).
 
 ## 5. Problems hit and how they were solved (why the code looks like it does)
 

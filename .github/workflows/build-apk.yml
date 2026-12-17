@@ -4,7 +4,7 @@ on:
   push:
     branches: ["main", "claude/**"]
     # Notes and the web app don't change the APK.
-    paths-ignore: ["docs/**", "CLAUDE.md", "README.md", "SangeetWeb/**", "Baatcheet/**", ".github/workflows/baatcheet.yml", ".github/workflows/baatcheet-trial.yml", "DXScreenMonitor/**", ".github/workflows/dx-screen-monitor.yml", ".github/scripts/dx-*"]
+    paths-ignore: ["docs/**", "CLAUDE.md", "README.md", "SangeetWeb/**", "Baatcheet/**", ".github/workflows/baatcheet.yml", ".github/workflows/baatcheet-trial.yml", "DXScreenMonitor/**", ".github/workflows/dx-screen-monitor.yml", ".github/scripts/dx-*", "MediOrder/**", ".github/workflows/mediorder.yml"]
   pull_request:
   workflow_dispatch:
   # Daily health check: JioSaavn / YouTube change often; find out the same morning if something broke.
@@ -128,6 +128,13 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         working-directory: .
         run: |
+          # Other projects in this repo (MediOrder, DX, Baatcheet) also run this on main: when nothing in Sangeet/
+          # changed since the published build, phones shouldn't get an "update" that changes nothing.
+          if git fetch --no-tags --depth=1 origin "+refs/tags/latest:refs/tags/latest" 2>/dev/null \
+            && git diff --quiet refs/tags/latest HEAD -- Sangeet/; then
+            echo "::notice::Nothing in Sangeet/ changed since the published build ($(git rev-parse --short refs/tags/latest)): release 'latest' stays as it is."
+            exit 0
+          fi
           cp Sangeet/app/build/outputs/apk/release/app-release.apk Sangeet.apk
           cp Sangeet/app/build/outputs/bundle/release/app-release.aab Sangeet.aab
           cp Sangeet/app/build/outputs/bundle/play/app-play.aab Sangeet-play.aab

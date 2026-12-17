@@ -117,3 +117,4 @@ Exact words (Hinglish), with what was done. Secrets are redacted. Times are UTC.
 - 2026-10-04: "Bhai sath me te download wala function bhi check kr lena" (screenshots of a download stuck at 0%) → fixed.
 - 2026-10-04: "Ye bhi check Krle ok" (speed dialog screenshot) → layout fixed.
 - 2026-10-21: "MASTER PROMPT: Build a Complete Real-Time Chat, Voice & Video Calling Website" (Next.js, Socket.IO, WebRTC, PostgreSQL/Prisma, S3, TURN, LiveKit, admin, tests, Docker) → new separate project `Baatcheet/` (milestone 1: full app, 49 API tests + 3 Playwright e2e incl. a real WebRTC video call).
+- 2026-12-16: "Bhai aur project bta jo krskte h" → 12 ideas. Then "9 ,11,12 aur ek medicine supply ka whole sale wale bande ke liye pura app bna ke de uske customer ke liye sb complete package ok" → `MediOrder/` first (Cloudflare; the wholesaler has no software); 9 (YouTube channel, a new niche), 11 (shop billing app) and 12 (expense tracker) next.
