@@ -5,7 +5,7 @@ plugins {
 }
 
 val siteUrl = (findProperty("mediorder.url") as String).trimEnd('/')
-val siteHost = java.net.URI(siteUrl).host
+val siteHost = siteUrl.substringAfter("://").substringBefore("/")
 val buildNumber = (System.getenv("MO_BUILD_NUMBER") ?: "1").toInt()
 
 android {
