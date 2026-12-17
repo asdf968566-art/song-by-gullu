@@ -1107,6 +1107,23 @@ the app does all billing). Own project in `MediOrder/`, shares nothing with Sang
   another address (a report must not draw another report's numbers); `npm test` builds first (the local Worker serves
   `dist/`); the Gradle Kotlin script can't use `java.net.URI` (resolves to the `java` extension).
 
+## 4e. Code-backup (Dec 17) — daily copy of Mahi2124-mj's repositories
+
+Owner (photos of github.com/Mahi2124-mj, their other account's repositories): "ye repo copy kr meri git par aur inki
+ek copy aur git par ban … copy yhi rhegi but main wali har day apne app update ho jaye". The owner made the private
+repo **`vivekyadav200405-cpu/Code-backup`** (sessions can't create repositories; attach it with `add_repo`, push).
+- `sync.py` + `.github/workflows/daily-copy.yml` (daily 20:47 UTC = 02:17 IST, workflow_dispatch, push of those
+  files). It lists `users/Mahi2124-mj/repos` (public only; forks skipped, so its `song-by-gullu` fork is left out).
+- `copy-2026-12-17/<repo>/`: the files of each main branch on the first run, never changed again. Release
+  `copy-2026-12-17`: `<repo>.bundle` per repository (every branch, all history; 18 bundles, ~670 MB).
+- `live/<repo>/`: the main branch's newest files, written byte for byte from `git cat-file` (`.git/info/attributes`
+  turns off line-ending / LFS filters, `add --force` keeps files the copied `.gitignore`s would ignore). A commit
+  only when something changed ("Daily copy <date>: updated X (sha); new Y"). Nothing is deleted: a repository gone
+  from Mahi2124-mj keeps its copy (README note "not on GitHub any more since …").
+- Files over 95 MB are left out and listed in the README (plc-check's three ffmpeg .exe; they are in its bundle).
+  Claude-copy is empty.
+- First run: 19 repositories. A second run said "nothing changed today".
+
 ## 5. Problems hit and how they were solved (why the code looks like it does)
 
 | Problem | Cause | Fix |
