@@ -779,7 +779,7 @@
   "views": 1,
   "likes": 1,
   "comments": 0,
-  "score": 2.4
+  "score": 2.0
  },
  {
   "date": "20261210-0350",
@@ -865,6 +865,24 @@
   },
   "voice": "edge",
   "youtube": "o6K03KctZGY",
-  "file": "short-20261216-2136.mp4"
+  "file": "short-20261216-2136.mp4",
+  "views": 0,
+  "likes": 0,
+  "comments": 0,
+  "score": 0.0
+ },
+ {
+  "date": "20261218-1804",
+  "kind": "short",
+  "format": "Indian folk horror: chudail, bhoot, pishach, daayan or a cursed well / tree from village stories",
+  "title": "गाँव की शापित पगडंडी 😱 | Indian Folk Horror #shorts",
+  "seconds": 44.7,
+  "pictures": {
+   "pollinations": 6,
+   "reused": 3
+  },
+  "voice": "edge",
+  "youtube": "7guVzCQjcng",
+  "file": "short-20261218-1804.mp4"
  }
 ]
