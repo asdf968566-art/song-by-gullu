@@ -513,7 +513,7 @@
   "views": 2,
   "likes": 0,
   "comments": 0,
-  "score": 0.1
+  "score": 0.0
  },
  {
   "date": "20261111-2004",
@@ -779,7 +779,7 @@
   "views": 1,
   "likes": 1,
   "comments": 0,
-  "score": 2.0
+  "score": 1.7
  },
  {
   "date": "20261210-0350",
@@ -883,6 +883,27 @@
   },
   "voice": "edge",
   "youtube": "7guVzCQjcng",
-  "file": "short-20261218-1804.mp4"
+  "file": "short-20261218-1804.mp4",
+  "views": 0,
+  "likes": 0,
+  "comments": 0,
+  "score": 0.0
+ },
+ {
+  "date": "20261220-1116",
+  "kind": "long",
+  "format": "series:Bhootiya Haveli",
+  "title": "Bhootiya Haveli Episode 3 | तहखाने की खौफनाक चीख और आरव का साया 😱",
+  "seconds": 645.4,
+  "pictures": {
+   "reused": 42,
+   "pollinations": 18
+  },
+  "voice": "edge",
+  "youtube": "abhFREGFiKQ",
+  "file": "long-20261220-1116.mp4",
+  "series": "Bhootiya Haveli",
+  "episode": 3,
+  "recap": "In Episode 3, the Sharma family uncovers the cellar's 1974 sacrificial records and attempts an escape through a subterranean drainage tunnel. The episode concludes on a harrowing cliffhanger as Aarav becomes fully possessed by the haveli's demonic shadow entity."
  }
 ]
