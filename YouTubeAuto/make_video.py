@@ -571,6 +571,27 @@ TOPIC_RULE = """(Google Trends; if the format is about a trend, build the whole 
 family audience; skip politics, crimes and real people's deaths or illness, and don't state news as fact)"""
 
 
+def fit_title(p, limit):
+    """The chosen title if it fits, else the first of the other ideas that fits, else cut at a ' | ' or a word."""
+    t = (p.get("title") or "").strip()
+    if len(t) <= limit:
+        return t
+    tag = " #shorts" if t.endswith("#shorts") else ""
+    for x in p.get("titles") or []:
+        x = str(x).strip()
+        if tag and not x.endswith("#shorts"):
+            x += tag
+        if 10 < len(x) <= limit:
+            log("title: too long, using", x)
+            return x
+    body = t[:-len(tag)].rstrip() if tag else t
+    while len(body) + len(tag) > limit and " | " in body:
+        body = body.rsplit(" | ", 1)[0]
+    if len(body) + len(tag) > limit:
+        body = body[:limit - len(tag)].rsplit(" ", 1)[0]
+    return body + tag
+
+
 def plan_short(titles, history, r):
     lg = LANGS[LANG]
     key, idea = choose(history, r, avoid=2)
@@ -614,6 +635,7 @@ Answer with only this JSON:
  "characters": [{{"name": "...", "look": "..."}}],
  "scenes": [{{"speaker": "narrator", "narration": "...", "image_prompt": "..."}}]}}"""
     p = ask_json(prompt, lambda o: scenes_ok(6)(o) and o.get("title"))
+    p["title"] = fit_title(p, 100)
     p.update(format=fmt, kids=kids, kind="short", lang=LANG, idea=idea)
     log("titles:", p.get("titles"))
     return p
@@ -701,6 +723,7 @@ Answer with only this JSON:
  "thumbnail": {{"background": "...", "foreground": "...", "text": "...", "emotion": "...", "colors": ["#..."],
   "variant_b": "...", "ctr_risk": "..."}}}}"""
     p = ask_json(outline_prompt, lambda o: o.get("title") and len(o.get("chapters", [])) >= 5)
+    p["title"] = fit_title(p, 100)
     log("titles:", p.get("titles"))
     log("thumbnail brief:", json.dumps(p.get("thumbnail"), ensure_ascii=False))
     chars = "\n".join(f"- {c.get('name')}: {c.get('look')}" for c in p.get("characters", []))
@@ -793,10 +816,40 @@ def picture_card(i, path):
     img.save(path, quality=92)
 
 
+def trim_bars(img):
+    """Cut the black bars some generated pictures have at the top / bottom (or sides): rows or columns with nothing
+    brighter than near-black, as long as that is under a third of the picture."""
+    g = img.convert("L")
+    w, h = g.size
+    px = g.load()
+
+    def dark_row(y):
+        return max(px[x, y] for x in range(0, w, 4)) < 28
+
+    def dark_col(x):
+        return max(px[x, y] for y in range(0, h, 4)) < 28
+
+    top = 0
+    while top < h // 3 and dark_row(top):
+        top += 1
+    bottom = h
+    while bottom > h - h // 3 and dark_row(bottom - 1):
+        bottom -= 1
+    left = 0
+    while left < w // 3 and dark_col(left):
+        left += 1
+    right = w
+    while right > w - w // 3 and dark_col(right - 1):
+        right -= 1
+    if (top, bottom, left, right) != (0, h, 0, w) and bottom - top > h // 2 and right - left > w // 2:
+        return img.crop((left, top, right, bottom))
+    return img
+
+
 def fit_picture(path):
     """Crop / scale any picture to exactly W x H."""
     from PIL import Image
-    img = Image.open(path).convert("RGB")
+    img = trim_bars(Image.open(path).convert("RGB"))
     r = max(W / img.width, H / img.height)
     img = img.resize((int(img.width * r + 1), int(img.height * r + 1)), Image.LANCZOS)
     x, y = (img.width - W) // 2, (img.height - H) // 2
@@ -824,7 +877,7 @@ def pictures(p):
     paths, kinds = [], []
     gemini_ok = bool(GEMINI_KEY)
     # PICTURE_MINUTES: test runs (upload off) wait less for the free picture service.
-    budget = time.time() + float(os.environ.get("PICTURE_MINUTES") or (150 if LONG else 30)) * 60
+    budget = time.time() + float(os.environ.get("PICTURE_MINUTES") or (120 if LONG else 30)) * 60
     for i, s in enumerate(p["scenes"]):
         path = os.path.join(WORK, f"img{i:03d}.jpg")
         prompt = f"{p.get('style', '')}. {s['image_prompt']}. cinematic lighting, highly detailed"
@@ -1060,6 +1113,8 @@ def thumb_picture(p, path):
     for attempt in range(3):
         try:
             picture_pollinations(prompt, random.randint(1, 10 ** 6), path)
+            from PIL import Image
+            trim_bars(Image.open(path).convert("RGB")).save(path, quality=95)
             log("thumbnail: own picture from the brief")
             return True
         except Exception as e:
@@ -1080,7 +1135,9 @@ def thumbnail(p, imgs, kinds, path):
         text = text.upper()
     colors = [c for c in (t.get("colors") or []) if ass_color(c)]
     light = max(colors, key=lightness) if colors else None
-    color = ass_color(light) if light and lightness(light) > 0.45 else "&H0000EAFF"
+    if not (light and lightness(light) > 0.45):
+        light = "#FFEA00"  # the brief's colors are too dark for words on a dark picture
+    color = ass_color(light)
     ass = os.path.join(WORK, "thumb.ass")
     lines = ["[Script Info]", "ScriptType: v4.00+", "PlayResX: 1280", "PlayResY: 720", "", "[V4+ Styles]",
              "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, "
@@ -1095,7 +1152,7 @@ def thumbnail(p, imgs, kinds, path):
                     "scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,"
                     f"eq=saturation=1.25:contrast=1.08,subtitles='{ass}'", "-frames:v", "1", "-q:v", "3", path],
                    check=True)
-    log("thumbnail:", text, "color", light or "yellow")
+    log("thumbnail:", text, "color", light)
 
 
 def chapter_list(p, durs):

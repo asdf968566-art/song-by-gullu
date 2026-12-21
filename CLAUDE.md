@@ -1037,8 +1037,13 @@ request the owner made, in order.
       keeps "Bhootiya Haveli" Hindi only.
     - Logs: `language:`, `research <lang>-<kind>: …`, `  plan N: …`, `titles:`, `thumbnail brief:`, `chapters:`,
       `stats <lang> <kind>: N videos, views …` (which language works).
-    - A run by hand with upload off no longer saves the state (history / research), so tests don't use up ideas.
-      build-apk.yml ignores YouTubeAuto/** and youtube.yml.
+    - A run by hand with upload off no longer saves the state (history / research), so tests don't use up ideas,
+      and test runs (push / upload off) give pictures `PICTURE_MINUTES` 8 (long 25) instead of 30 / 150.
+      build-apk.yml ignores YouTubeAuto/** and youtube.yml. `ask_json` tries Gemini 18 times (~35 min): on Dec 21
+      every Gemini model said 503 for 15 minutes; LLM7's models all failed (401/400/402/429).
+    - First test (Dec 21, English Short, upload off): research from 70 search suggestions (the search quota was
+      429), plan "Indian folk horror" / cursed well, 9 scenes, 38 s, captions in capitals; Pollinations gave 5 real
+      pictures of 9 (402 "Payment Required" often).
 - Other platforms checked Oct 9 from CI: Gaana's old open API is gone (404); Wynk, Hungama, Spotify have no open
   streams. JioSaavn + YouTube stay the sources.
 - In-app "Report a problem" got 403 from GitHub. Cause (found Oct 9 from CI: `REPORT_TOKEN fingerprint/account`
