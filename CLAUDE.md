@@ -1041,6 +1041,10 @@ request the owner made, in order.
       and test runs (push / upload off) give pictures `PICTURE_MINUTES` 8 (long 25) instead of 30 / 150.
       build-apk.yml ignores YouTubeAuto/** and youtube.yml. `ask_json` tries Gemini 18 times (~35 min): on Dec 21
       every Gemini model said 503 for 15 minutes; LLM7's models all failed (401/400/402/429).
+    - Captions and thumbnail words are drawn with ffmpeg's `ass` filter and `shaping=complex`. The `subtitles`
+      filter had broken Devanagari conjuncts in every Hindi video so far (अर्‌जुन for अर्जुन, कर्‌म for कर्म;
+      seen in the Dec 21 Hindi test frames, checked locally with Noto Sans Devanagari).
+    - The research's own series idea is kept out of each video's prompt (it made a Hindi Short call itself "Ep 41").
     - First test (Dec 21, English Short, upload off): research from 70 search suggestions (the search quota was
       429), plan "Indian folk horror" / cursed well, 9 scenes, 38 s, captions in capitals; Pollinations gave 5 real
       pictures of 9 (402 "Payment Required" often).

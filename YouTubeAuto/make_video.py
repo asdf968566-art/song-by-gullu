@@ -543,8 +543,10 @@ def research_text(r, idea):
     if not r:
         return ""
     k = r.get("keywords", {})
+    # The research's series idea is for the owner; given to every video it made Shorts call themselves "Ep 41".
+    ident = {x: y for x, y in (r.get("identity") or {}).items() if not x.startswith("series")}
     out = f"""
-Channel identity: {json.dumps(r.get('identity', {}), ensure_ascii=False)}
+Channel identity: {json.dumps(ident, ensure_ascii=False)}
 What the most viewed videos of this niche do: {json.dumps(r.get('dna', {}), ensure_ascii=False)}
 Keywords people search: {', '.join((k.get('primary') or []) + (k.get('long_tail') or [])[:6])}
 """
@@ -998,7 +1000,8 @@ def ass_head(styles):
 
 def captions(p, durs, path, gap):
     """Shorts: 3 words at a time, big and yellow in the middle. Long: 7 words at a time at the bottom; the title
-    shows for the first 5 seconds."""
+    shows for the first 5 seconds. Drawn by ffmpeg's ass filter with shaping=complex: the subtitles filter broke
+    Devanagari conjuncts (अर्‌जुन for अर्जुन, कर्‌म for कर्म) in every Hindi video before Dec 21."""
     font = LANGS[LANG]["font"]
     if LONG:
         styles = [f"Style: Cap,{font},58,&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,-1,0,0,0,100,100,0,0,"
@@ -1076,7 +1079,7 @@ def video(p, imgs, vox, path):
                     "-f", "concat", "-safe", "0", "-i", alst,
                     "-f", "lavfi", "-i", bed,
                     "-filter_complex",
-                    f"[0:v]subtitles='{ass}'[v];[2:a]aformat=channel_layouts=stereo,volume=0.6[b];"
+                    f"[0:v]ass='{ass}':shaping=complex[v];[2:a]aformat=channel_layouts=stereo,volume=0.6[b];"
                     f"[1:a][b]amix=inputs=2:duration=first:dropout_transition=0,loudnorm=I=-14:TP=-1.5[a]",
                     "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "medium", "-crf", "21",
                     "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", "-shortest",
@@ -1150,7 +1153,7 @@ def thumbnail(p, imgs, kinds, path):
     open(ass, "w", encoding="utf-8").write("\n".join(lines) + "\n")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", best, "-vf",
                     "scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,"
-                    f"eq=saturation=1.25:contrast=1.08,subtitles='{ass}'", "-frames:v", "1", "-q:v", "3", path],
+                    f"eq=saturation=1.25:contrast=1.08,ass='{ass}':shaping=complex", "-frames:v", "1", "-q:v", "3", path],
                    check=True)
     log("thumbnail:", text, "color", light)
 
