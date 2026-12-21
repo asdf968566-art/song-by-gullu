@@ -1038,7 +1038,7 @@ request the owner made, in order.
     - Logs: `language:`, `research <lang>-<kind>: …`, `  plan N: …`, `titles:`, `thumbnail brief:`, `chapters:`,
       `stats <lang> <kind>: N videos, views …` (which language works).
     - A run by hand with upload off no longer saves the state (history / research), so tests don't use up ideas,
-      and test runs (push / upload off) give pictures `PICTURE_MINUTES` 8 (long 25) instead of 30 / 150.
+      and test runs (push / upload off) give pictures `PICTURE_MINUTES` 8 (long 25) instead of 30 / 120 (long was 150 before Dec 21; the job may now run 350 min).
       build-apk.yml ignores YouTubeAuto/** and youtube.yml. `ask_json` tries Gemini 18 times (~35 min): on Dec 21
       every Gemini model said 503 for 15 minutes; LLM7's models all failed (401/400/402/429).
     - Captions and thumbnail words are drawn with ffmpeg's `ass` filter and `shaping=complex`. The `subtitles`
