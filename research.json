@@ -1,0 +1,166 @@
+{
+ "hi-short": {
+  "niche": {
+   "scores": {
+    "monetization": 6,
+    "demand": 9,
+    "competition": 4,
+    "longevity": 8,
+    "production": 8
+   },
+   "total": 35,
+   "risk": "Low retention on generic AI visuals due to oversaturation of low-quality cartoon/AI re-uploads.",
+   "angle": "Realistic, grounded Indian urban legends and psychological realistic night-shift horror with realistic AI motion imagery."
+  },
+  "dna": {
+   "structure": "30-50 seconds length. Hook in first 2 seconds (visual twist or spooky statement), rapid story progression with immersive audio, ending on an abrupt psychological cliffhanger or twist line.",
+   "title_formula": "[Spooky Hook Phrase] 😱 | [Keyword / Sub-genre Tag] #shorts",
+   "thumbnails": "High-contrast, dark dramatic lighting, eerie visual focus point (glowing eyes, reflection mismatch, shadowy haveli) with bold Hindi text hook.",
+   "gap": "Lack of realistic, high-quality audio-visual psychological horror with grounded storytelling (most current content relies on repetitive cartoon animations)."
+  },
+  "identity": {
+   "positioning": "The premier channel for realistic, modern Indian AI horror audio-visual stories that mess with your mind.",
+   "tone": [
+    "Dark",
+    "Atmospheric",
+    "Psychological"
+   ],
+   "avoid": "Childish cartoonish horror and blood-gore visual shock value",
+   "viewer": "Teenagers and young adults in India seeking late-night eerie Hindi suspense and urban legend short stories.",
+   "series": "रात 2 बजे का सच (Truth at 2 AM)",
+   "series_title_formula": "रात 2 बजे का सच Ep.[No] | [Story Keyword Hook] 😱 #shorts"
+  },
+  "keywords": {
+   "primary": [
+    "bhoot ki kahani",
+    "horror story hindi",
+    "darawni kahaniya",
+    "chudail ki kahani",
+    "haveli horror"
+   ],
+   "long_tail": [
+    "highway horror story in hindi",
+    "chudail ki kahaniyan daravani",
+    "haveli horror kahani",
+    "suspense thriller story hindi",
+    "bhoot ki kahani daravani",
+    "haunted highway horror story",
+    "suspense story in hindi animated",
+    "darawni kahani real story",
+    "horror story hindi short",
+    "crime suspense story hindi"
+   ],
+   "questions": [
+    "bhoot ki kahani bataiye",
+    "chudail ki kahaniyan batao",
+    "highway par bhoot hote hain kya",
+    "haveli me bhoot kaise hota hai",
+    "raat ko kahani kyu nahi sunte"
+   ],
+   "subtopics": [
+    "Night Highway Encounters",
+    "Ancestral Haveli Secrets",
+    "City Apartment & Lift Anomalies"
+   ]
+  },
+  "plan": [
+   {
+    "format": 4,
+    "type": "search",
+    "keyword": "highway horror story in hindi",
+    "idea": "A late-night cab driver picks up a silent passenger who pays with old coin currency from 1950.",
+    "title": "highway horror story in hindi 😱 | रात की आखिरी सवारी #shorts"
+   },
+   {
+    "format": 6,
+    "type": "feed",
+    "keyword": "suspense story hindi",
+    "idea": "A man notices his smart mirror delay his reflection by 2 seconds, until the reflection moves independently.",
+    "title": "शीशे की ख़ौफ़नाक सच्चाई 😱 | Psychological Thriller #shorts"
+   },
+   {
+    "format": 2,
+    "type": "search",
+    "keyword": "haveli horror kahani",
+    "idea": "An explorer enters a locked room in a 200-year-old haveli and finds fresh hot tea served on the table.",
+    "title": "haveli horror kahani 😱 | शापित हवेली की चाय #shorts"
+   },
+   {
+    "format": 5,
+    "type": "feed",
+    "keyword": "chudail ki kahaniyan daravani",
+    "idea": "A village night watchman hears his daughter calling from inside an empty abandoned stepwell.",
+    "title": "कुएँ से आती हुई आवाज़ 😱 | Indian Folk Horror #shorts"
+   },
+   {
+    "format": 3,
+    "type": "search",
+    "keyword": "horror story hindi short",
+    "idea": "A night-shift nurse gets an elevator call from the 4th floor, but the 4th floor was demolished last year.",
+    "title": "horror story hindi short 😱 | हॉस्पिटल की लिफ्ट का सच #shorts"
+   },
+   {
+    "format": 7,
+    "type": "feed",
+    "keyword": "crime suspense story hindi",
+    "idea": "A detective finds three photographs inside a locked safe, but the victim is taking the photos from inside the safe.",
+    "title": "रहस्यमयी तिजोरी का सच 🕵️‍♂️😱 | Mystery Puzzle #shorts"
+   },
+   {
+    "format": 1,
+    "type": "search",
+    "keyword": "suspense thriller story hindi",
+    "idea": "A man receives voice notes from his own number predicting everything he will do 5 minutes in advance.",
+    "title": "suspense thriller story hindi 😱 | 5 मिनट पहले की कॉल #shorts"
+   },
+   {
+    "format": 4,
+    "type": "feed",
+    "keyword": "haunted highway horror story",
+    "idea": "A biker keeps passing the exact same yellow mile marker every 3 kilometers on an empty express highway.",
+    "title": "हाईवे मील का पत्थर 😱 | Night Highway Story #shorts"
+   },
+   {
+    "format": 5,
+    "type": "search",
+    "keyword": "bhoot ki kahani daravani",
+    "idea": "A traveler ties his horse under an ancient banyan tree and wakes up suspended upside down from its branches.",
+    "title": "bhoot ki kahani daravani 😱 | बरगद का साया #shorts"
+   },
+   {
+    "format": 8,
+    "type": "feed",
+    "keyword": "suspense story in hindi animated",
+    "idea": "A food delivery boy gets an order to deliver food to a house address that turns out to be a graveyard plot.",
+    "title": "आधी रात का फ़ूड ऑर्डर 😱 | Urban Suspense #shorts"
+   },
+   {
+    "format": 2,
+    "type": "search",
+    "keyword": "darawni kahaniya real story",
+    "idea": "A family finds a portrait in their old ancestral house where the painting's eyes change direction every evening.",
+    "title": "darawni kahaniya real story 😱 | तस्वीर का खौफनाक सच #shorts"
+   },
+   {
+    "format": 6,
+    "type": "feed",
+    "keyword": "suspense story hindi audio",
+    "idea": "A security guard watches CCTV footage of himself sleeping, but a dark figure sits right beside him whispering.",
+    "title": "CCTV का भयानक सच 😱 | Psychological Horror #shorts"
+   }
+  ],
+  "breakout": "Video #12 ('CCTV का भयानक सच 😱') has breakout potential because CCTV security footage thrillers generate massive curiosity and high visual retention in the Shorts feed through relatable home security anxiety.",
+  "at": "20261221",
+  "used": 1,
+  "formats": [
+   "AI mini movie: suspense / mystery with a shocking last line",
+   "AI mini movie: horror story (spooky, not gory) set in an Indian village or old haveli",
+   "horror story in a city: a lift, a flat, a hostel, a hospital night shift or a metro, with a twist",
+   "highway / train / bus horror story at night, told like it really happened to the narrator",
+   "Indian folk horror: chudail, bhoot, pishach, daayan or a cursed well / tree from village stories",
+   "psychological thriller: something is wrong at home (a phone call, a CCTV clip, a mirror), last-line twist",
+   "mystery puzzle: a strange case with clues, and the viewer must guess the answer in the comments",
+   "today's trend turned into an original horror or suspense story (use one of today's top searched topics in India as the setting, never real people)"
+  ]
+ }
+}
