@@ -1007,6 +1007,38 @@ request the owner made, in order.
     with `deleted`, `channel_stats` skips those.
   - Told the owner: no fake views; monetization (1000 subs + 4000 h or 10M Shorts views in 90 days) can't be promised;
     mass-produced repetitive AI videos are demonetized, so every video is a different format/story.
+  - **Hindi + English, researched** (Dec 21). Status before: 25 uploads Nov 6 – Dec 20, all public, ~20 views in all;
+    comment replies fail every day (403 scopes: the owner never did the browser login, token2). The owner sent two
+    Instagram posts (razvanpb: a faceless-channel method; "10 prompts": niche score, competitor DNA, title generator,
+    hook script, 4-phase script, thumbnail brief, 30-day planner, channel identity, SEO keywords, partner map) and
+    chose "Hindi and English dono … abhi wale channel se" (told: two languages on one channel can confuse YouTube's
+    targeting; the per-language stats decide later).
+    - `--lang hi|en|auto` (auto = the other language than the last video of that kind; old entries count as hi).
+      `LANGS` holds everything per language: country (India / the US) for charts, Google Trends and searches, the
+      narration / title language, caption font (Noto Sans Devanagari / Noto Sans; English Shorts in capitals), word
+      counts, search words. English voices `VOICES_EN` (edge-tts Christopher narrator, Guy, Aria, en-GB Oliver /
+      Hollie, Ana for children). Upload sets `defaultLanguage` from `p["lang"]`; tags are cut to YouTube's 500 chars.
+    - Schedule: Hindi Short Mon/Wed/Fri 12:41 UTC, Hindi long Sunday 03:41; English Short Tue/Thu/Sat 23:11 UTC
+      (6:11 PM New York), English long Saturday 15:11 UTC. Dispatch input `lang` (auto/hi/en).
+    - `research()` (state `research.json`, key `<lang>-<kind>`, made again after 14 days or when its plan is used
+      up): real data first — `competitors()` (search.list order=viewCount, 60 days, the language's region, then
+      views / channel / length) and `suggestions()` (YouTube's keyless autocomplete, suggestqueries.google.com
+      `client=firefox&ds=yt`) — then one Gemini call: niche score, competitor DNA, identity (series idea), keywords,
+      and a 12-video plan alternating "search" (keyword in title + first description line) and "feed" videos, each
+      with a format number. `choose()` = today's trend 1 in 4, else the next plan idea (`idea_used()` after the video
+      is in history), else `pick_format` (now per language).
+    - Plans: `titles` (10: curiosity gap, number, high stakes, story, contrast) + the best `title`; Shorts open on the
+      most extreme moment; long videos in `PHASES` (HOOK, SETUP, CORE ×4 with a midpoint twist, PAYOFF ×2; no
+      like/subscribe list, one comment question); `chapter_titles` → `chapter_list` adds YouTube chapters (0:00 …)
+      to the description; a `thumbnail` brief (background, foreground, ≤ 4 words, emotion, colors, variant_b,
+      ctr_risk) → `thumb_picture` (its own Pollinations picture, subject right, room left) with the words in the
+      brief's brightest color. Custom thumbnails still need a phone-verified channel (youtube.com/verify).
+    - English long series "Haunted India" (anthology, `ANTHOLOGY`: a new place / legend each episode); `FORMAT_LANG`
+      keeps "Bhootiya Haveli" Hindi only.
+    - Logs: `language:`, `research <lang>-<kind>: …`, `  plan N: …`, `titles:`, `thumbnail brief:`, `chapters:`,
+      `stats <lang> <kind>: N videos, views …` (which language works).
+    - A run by hand with upload off no longer saves the state (history / research), so tests don't use up ideas.
+      build-apk.yml ignores YouTubeAuto/** and youtube.yml.
 - Other platforms checked Oct 9 from CI: Gaana's old open API is gone (404); Wynk, Hungama, Spotify have no open
   streams. JioSaavn + YouTube stay the sources.
 - In-app "Report a problem" got 403 from GitHub. Cause (found Oct 9 from CI: `REPORT_TOKEN fingerprint/account`

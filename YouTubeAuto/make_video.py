@@ -243,8 +243,13 @@ def ask_gemini(prompt, n=0):
     log("plan: asking", model)
     body = {"contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {"responseMimeType": "application/json", "temperature": 1.0}}
-    d = json.loads(http(f"https://generativelanguage.googleapis.com/v1beta/{model}:generateContent?key={GEMINI_KEY}",
-                        body, timeout=300))
+    try:
+        d = json.loads(http(f"https://generativelanguage.googleapis.com/v1beta/{model}:generateContent?key="
+                            f"{GEMINI_KEY}", body, timeout=300))
+    except urllib.error.HTTPError as e:
+        if e.code == 404 and len(models) > 1:
+            models.remove(model)  # listed, but "no longer available to new users"
+        raise
     return "".join(p.get("text", "") for p in d["candidates"][0]["content"]["parts"] if not p.get("thought"))
 
 
@@ -270,9 +275,9 @@ def parse_json(text):
 
 
 def ask_json(prompt, ok):
-    """Gemini, 10 tries over its models for up to ~15 minutes (its free tier is often busy, 503), then LLM7;
-    `ok` checks the answer."""
-    tries = 10 if GEMINI_KEY else 0
+    """Gemini, 18 tries over its models for up to ~35 minutes (its free tier is often busy, 503, for a quarter of an
+    hour at a time: Dec 21), then LLM7; `ok` checks the answer."""
+    tries = 18 if GEMINI_KEY else 0
     for n in range(tries + 1):
         try:
             p = parse_json(ask_gemini(prompt, n) if n < tries else ask_llm7(prompt))
