@@ -1,14 +1,17 @@
 name: YouTube Shorts
 
-# Makes original AI Hindi videos (YouTubeAuto/make_video.py): a Short every day and a long video (8-12 min:
-# Ramayan / Mahabharat episodes, cartoon and other movies) every 2nd day. Uploads them to the owner's channel once it
-# is linked (run this workflow by hand with "login" ticked: the code goes to the branch youtube-login), and keeps a
-# copy with its title, description and tags in the release youtube-videos. A few frames of each video go to the
-# branch youtube-preview, so a session can look at them.
+# Makes original AI horror / suspense videos in Hindi and English (YouTubeAuto/make_video.py) for the owner's one
+# channel: Hindi Shorts Mon / Wed / Fri and a Hindi long video (8-12 min) on Sunday at Indian evening / morning
+# times; English Shorts Tue / Thu / Sat and an English long video on Saturday at US evening / morning times.
+# Uploads them once the channel is linked (run this workflow by hand with "login" ticked: the code goes to the
+# branch youtube-login), and keeps a copy with its title, description and tags in the release youtube-videos. A few
+# frames of each video go to the branch youtube-preview, so a session can look at them.
 on:
   schedule:
-    - cron: "41 12 * * 1,3,5"  # Short on Mon / Wed / Fri, 6:11 PM India time (fewer, better videos since Nov 4)
-    - cron: "41 3 * * 0"       # long video on Sunday, 9:11 AM India time
+    - cron: "41 12 * * 1,3,5"  # Hindi Short on Mon / Wed / Fri, 6:11 PM India time
+    - cron: "41 3 * * 0"       # Hindi long video on Sunday, 9:11 AM India time
+    - cron: "11 23 * * 2,4,6"  # English Short on Tue / Thu / Sat, 6:11 PM New York time
+    - cron: "11 15 * * 6"      # English long video on Saturday, 10:11 AM New York time
     - cron: "23 14 * * *"   # replies to new comments once a day, 7:53 PM India time
   workflow_dispatch:
     inputs:
@@ -17,6 +20,11 @@ on:
         type: choice
         options: [short, long, comments, cleanup, delete-all]
         default: short
+      lang:
+        description: "Language of the video: auto (the other one than the last video of this kind), hi or en"
+        type: choice
+        options: [auto, hi, en]
+        default: auto
       login:
         description: "Link the YouTube channel (the sign-in link / code goes to the branch youtube-login)"
         type: boolean
@@ -44,7 +52,7 @@ concurrency:
 jobs:
   short:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 350
     env:
       GH_TOKEN: ${{ github.token }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -85,10 +93,21 @@ jobs:
           export YT_API_KEY=$(sed -n 's/^sangeet.youtubeApiKey=//p' Sangeet/gradle.properties)
           ARGS=""
           if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.upload }}" = "true" ]; then ARGS="--upload"; fi
-          if [ "${{ github.event.schedule }}" = "41 3 * * 0" ] || [ "${{ inputs.kind }}" = "long" ]; then ARGS="$ARGS --long"; fi
+          case "${{ github.event.schedule }}" in
+            "41 12 * * 1,3,5") ARGS="$ARGS --lang hi" ;;
+            "41 3 * * 0") ARGS="$ARGS --long --lang hi" ;;
+            "11 23 * * 2,4,6") ARGS="$ARGS --lang en" ;;
+            "11 15 * * 6") ARGS="$ARGS --long --lang en" ;;
+            *) ARGS="$ARGS --lang ${{ inputs.lang || 'auto' }}" ;;
+          esac
+          if [ "${{ inputs.kind }}" = "long" ]; then ARGS="$ARGS --long"; fi
           if [ "${{ github.event.schedule }}" = "23 14 * * *" ] || [ "${{ inputs.kind }}" = "comments" ]; then ARGS="--comments"; fi
           if [ "${{ inputs.kind }}" = "cleanup" ]; then ARGS="--cleanup"; fi
           if [ "${{ inputs.kind }}" = "delete-all" ]; then ARGS="--delete-all"; fi
+          # A test run (a push, or by hand with upload off) waits less for the free picture service.
+          if [ "${{ github.event_name }}" = "push" ] || { [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.upload }}" != "true" ]; }; then
+            export PICTURE_MINUTES=$([ "${{ inputs.kind }}" = "long" ] && echo 25 || echo 8)
+          fi
           python3 YouTubeAuto/make_video.py state out $ARGS
       - name: Preview frames (branch youtube-preview)
         if: ${{ !inputs.login && hashFiles('out/*.mp4') != '' }}
@@ -116,7 +135,10 @@ jobs:
           done
           for f in out/*.mp4; do echo "VIDEO https://github.com/${{ github.repository }}/releases/download/youtube-videos/$(basename $f)"; done
       - name: Save the channel state
-        if: github.event_name != 'push' && success()
+        # A test run by hand (a video with upload off) leaves the history and the research as they are.
+        if: >-
+          success() && github.event_name != 'push' && !(github.event_name == 'workflow_dispatch' && !inputs.login
+          && (inputs.kind == 'short' || inputs.kind == 'long') && !inputs.upload)
         run: |
           cd state
           git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"

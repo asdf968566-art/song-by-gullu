@@ -1007,6 +1007,47 @@ request the owner made, in order.
     with `deleted`, `channel_stats` skips those.
   - Told the owner: no fake views; monetization (1000 subs + 4000 h or 10M Shorts views in 90 days) can't be promised;
     mass-produced repetitive AI videos are demonetized, so every video is a different format/story.
+  - **Hindi + English, researched** (Dec 21). Status before: 25 uploads Nov 6 – Dec 20, all public, ~20 views in all;
+    comment replies fail every day (403 scopes: the owner never did the browser login, token2). The owner sent two
+    Instagram posts (razvanpb: a faceless-channel method; "10 prompts": niche score, competitor DNA, title generator,
+    hook script, 4-phase script, thumbnail brief, 30-day planner, channel identity, SEO keywords, partner map) and
+    chose "Hindi and English dono … abhi wale channel se" (told: two languages on one channel can confuse YouTube's
+    targeting; the per-language stats decide later).
+    - `--lang hi|en|auto` (auto = the other language than the last video of that kind; old entries count as hi).
+      `LANGS` holds everything per language: country (India / the US) for charts, Google Trends and searches, the
+      narration / title language, caption font (Noto Sans Devanagari / Noto Sans; English Shorts in capitals), word
+      counts, search words. English voices `VOICES_EN` (edge-tts Christopher narrator, Guy, Aria, en-GB Oliver /
+      Hollie, Ana for children). Upload sets `defaultLanguage` from `p["lang"]`; tags are cut to YouTube's 500 chars.
+    - Schedule: Hindi Short Mon/Wed/Fri 12:41 UTC, Hindi long Sunday 03:41; English Short Tue/Thu/Sat 23:11 UTC
+      (6:11 PM New York), English long Saturday 15:11 UTC. Dispatch input `lang` (auto/hi/en).
+    - `research()` (state `research.json`, key `<lang>-<kind>`, made again after 14 days or when its plan is used
+      up): real data first — `competitors()` (search.list order=viewCount, 60 days, the language's region, then
+      views / channel / length) and `suggestions()` (YouTube's keyless autocomplete, suggestqueries.google.com
+      `client=firefox&ds=yt`) — then one Gemini call: niche score, competitor DNA, identity (series idea), keywords,
+      and a 12-video plan alternating "search" (keyword in title + first description line) and "feed" videos, each
+      with a format number. `choose()` = today's trend 1 in 4, else the next plan idea (`idea_used()` after the video
+      is in history), else `pick_format` (now per language).
+    - Plans: `titles` (10: curiosity gap, number, high stakes, story, contrast) + the best `title`; Shorts open on the
+      most extreme moment; long videos in `PHASES` (HOOK, SETUP, CORE ×4 with a midpoint twist, PAYOFF ×2; no
+      like/subscribe list, one comment question); `chapter_titles` → `chapter_list` adds YouTube chapters (0:00 …)
+      to the description; a `thumbnail` brief (background, foreground, ≤ 4 words, emotion, colors, variant_b,
+      ctr_risk) → `thumb_picture` (its own Pollinations picture, subject right, room left) with the words in the
+      brief's brightest color. Custom thumbnails still need a phone-verified channel (youtube.com/verify).
+    - English long series "Haunted India" (anthology, `ANTHOLOGY`: a new place / legend each episode); `FORMAT_LANG`
+      keeps "Bhootiya Haveli" Hindi only.
+    - Logs: `language:`, `research <lang>-<kind>: …`, `  plan N: …`, `titles:`, `thumbnail brief:`, `chapters:`,
+      `stats <lang> <kind>: N videos, views …` (which language works).
+    - A run by hand with upload off no longer saves the state (history / research), so tests don't use up ideas,
+      and test runs (push / upload off) give pictures `PICTURE_MINUTES` 8 (long 25) instead of 30 / 120 (long was 150 before Dec 21; the job may now run 350 min).
+      build-apk.yml ignores YouTubeAuto/** and youtube.yml. `ask_json` tries Gemini 18 times (~35 min): on Dec 21
+      every Gemini model said 503 for 15 minutes; LLM7's models all failed (401/400/402/429).
+    - Captions and thumbnail words are drawn with ffmpeg's `ass` filter and `shaping=complex`. The `subtitles`
+      filter had broken Devanagari conjuncts in every Hindi video so far (अर्‌जुन for अर्जुन, कर्‌म for कर्म;
+      seen in the Dec 21 Hindi test frames, checked locally with Noto Sans Devanagari).
+    - The research's own series idea is kept out of each video's prompt (it made a Hindi Short call itself "Ep 41").
+    - First test (Dec 21, English Short, upload off): research from 70 search suggestions (the search quota was
+      429), plan "Indian folk horror" / cursed well, 9 scenes, 38 s, captions in capitals; Pollinations gave 5 real
+      pictures of 9 (402 "Payment Required" often).
 - Other platforms checked Oct 9 from CI: Gaana's old open API is gone (404); Wynk, Hungama, Spotify have no open
   streams. JioSaavn + YouTube stay the sources.
 - In-app "Report a problem" got 403 from GitHub. Cause (found Oct 9 from CI: `REPORT_TOKEN fingerprint/account`
@@ -1106,6 +1147,23 @@ the app does all billing). Own project in `MediOrder/`, shares nothing with Sang
 - Gotchas: Preact `JSX.InputHTMLAttributes` (not `HTMLAttributes`) for input props; `useLoad` never returns data of
   another address (a report must not draw another report's numbers); `npm test` builds first (the local Worker serves
   `dist/`); the Gradle Kotlin script can't use `java.net.URI` (resolves to the `java` extension).
+
+## 4e. Code-backup (Dec 17) — daily copy of Mahi2124-mj's repositories
+
+Owner (photos of github.com/Mahi2124-mj, their other account's repositories): "ye repo copy kr meri git par aur inki
+ek copy aur git par ban … copy yhi rhegi but main wali har day apne app update ho jaye". The owner made the private
+repo **`vivekyadav200405-cpu/Code-backup`** (sessions can't create repositories; attach it with `add_repo`, push).
+- `sync.py` + `.github/workflows/daily-copy.yml` (daily 20:47 UTC = 02:17 IST, workflow_dispatch, push of those
+  files). It lists `users/Mahi2124-mj/repos` (public only; forks skipped, so its `song-by-gullu` fork is left out).
+- `copy-2026-12-17/<repo>/`: the files of each main branch on the first run, never changed again. Release
+  `copy-2026-12-17`: `<repo>.bundle` per repository (every branch, all history; 18 bundles, ~670 MB).
+- `live/<repo>/`: the main branch's newest files, written byte for byte from `git cat-file` (`.git/info/attributes`
+  turns off line-ending / LFS filters, `add --force` keeps files the copied `.gitignore`s would ignore). A commit
+  only when something changed ("Daily copy <date>: updated X (sha); new Y"). Nothing is deleted: a repository gone
+  from Mahi2124-mj keeps its copy (README note "not on GitHub any more since …").
+- Files over 95 MB are left out and listed in the README (plc-check's three ffmpeg .exe; they are in its bundle).
+  Claude-copy is empty.
+- First run: 19 repositories. A second run said "nothing changed today".
 
 ## 5. Problems hit and how they were solved (why the code looks like it does)
 
