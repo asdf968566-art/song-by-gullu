@@ -104,6 +104,10 @@ jobs:
           if [ "${{ github.event.schedule }}" = "23 14 * * *" ] || [ "${{ inputs.kind }}" = "comments" ]; then ARGS="--comments"; fi
           if [ "${{ inputs.kind }}" = "cleanup" ]; then ARGS="--cleanup"; fi
           if [ "${{ inputs.kind }}" = "delete-all" ]; then ARGS="--delete-all"; fi
+          # A test run (a push, or by hand with upload off) waits less for the free picture service.
+          if [ "${{ github.event_name }}" = "push" ] || { [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.upload }}" != "true" ]; }; then
+            export PICTURE_MINUTES=$([ "${{ inputs.kind }}" = "long" ] && echo 25 || echo 8)
+          fi
           python3 YouTubeAuto/make_video.py state out $ARGS
       - name: Preview frames (branch youtube-preview)
         if: ${{ !inputs.login && hashFiles('out/*.mp4') != '' }}

@@ -551,7 +551,8 @@ Keywords people search: {', '.join((k.get('primary') or []) + (k.get('long_tail'
     if idea:
         out += f"""This video, from the channel's plan: a "{idea.get('type')}" video. Idea: {idea.get('idea')}
 Keyword: {idea.get('keyword')}. Working title: {idea.get('title')}
-{"Put the keyword in the title and the first line of the description." if idea.get('type') == 'search' else
+{"Put the keyword in the title and the first line of the description, the way a person would write it (its main "
+  "words are enough, never a clumsy exact phrase)." if idea.get('type') == 'search' else
  "Make it for the feed: shock, emotion and curiosity in the first second."}
 """
     return out
@@ -822,7 +823,8 @@ def pictures(p):
     seed = random.randint(1, 10 ** 6)
     paths, kinds = [], []
     gemini_ok = bool(GEMINI_KEY)
-    budget = time.time() + (150 if LONG else 30) * 60
+    # PICTURE_MINUTES: test runs (upload off) wait less for the free picture service.
+    budget = time.time() + float(os.environ.get("PICTURE_MINUTES") or (150 if LONG else 30)) * 60
     for i, s in enumerate(p["scenes"]):
         path = os.path.join(WORK, f"img{i:03d}.jpg")
         prompt = f"{p.get('style', '')}. {s['image_prompt']}. cinematic lighting, highly detailed"
