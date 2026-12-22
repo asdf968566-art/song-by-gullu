@@ -1,0 +1,30 @@
+{
+  "name": "galla",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite build && wrangler dev --local --port 8787",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p web/tsconfig.json --noEmit",
+    "test": "vite build && playwright test"
+  },
+  "dependencies": {
+    "barcode-detector": "3.2.6",
+    "hono": "4.13.27",
+    "jspdf": "4.2.1",
+    "jspdf-autotable": "5.0.9",
+    "preact": "10.29.8",
+    "qrcode-generator": "^1.4.4",
+    "read-excel-file": "9.3.29",
+    "write-excel-file": "4.1.17"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20251201.0",
+    "@playwright/test": "1.63.0",
+    "@preact/preset-vite": "^2.10.2",
+    "typescript": "5.9.3",
+    "vite": "7.3.8",
+    "wrangler": "4.174.0"
+  }
+}

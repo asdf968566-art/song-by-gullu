@@ -1,0 +1,31 @@
+{
+  // Galla on Cloudflare: one Worker (sign-in + sync API) + the static web app + a D1 database.
+  // Live at https://galla.vivekyadav200405.workers.dev. Every shop's data is in the same database, kept apart by shop_id.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "galla",
+  "account_id": "bad5ae43be6455b736a8e15c6932ea78",
+  "main": "src/server/index.ts",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/.well-known/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "galla",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // 03:00 India time: old sessions and sign-in counters are cleared.
+  "triggers": { "crons": ["30 21 * * *"] },
+  "observability": { "enabled": true },
+  "workers_dev": true,
+  "vars": {
+    // The Android app (android/, package com.gallabilling.app) and the SHA-256 of its signing key android/app/galla.jks.
+    "ASSET_LINKS": "[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"android_app\",\"package_name\":\"com.gallabilling.app\",\"sha256_cert_fingerprints\":[\"B8:1E:62:2A:E2:09:27:A6:BA:DB:E2:00:A8:36:BB:84:9C:CD:F0:E6:DB:17:FA:DE:7B:28:A1:C4:90:27:93:05\"]}}]"
+  }
+}
