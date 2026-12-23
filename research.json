@@ -162,5 +162,169 @@
    "mystery puzzle: a strange case with clues, and the viewer must guess the answer in the comments",
    "today's trend turned into an original horror or suspense story (use one of today's top searched topics in India as the setting, never real people)"
   ]
+ },
+ "en-short": {
+  "niche": {
+   "scores": {
+    "monetization": 6,
+    "demand": 9,
+    "competition": 4,
+    "longevity": 9,
+    "production": 8
+   },
+   "total": 36,
+   "risk": "Audience drop-off from low-effort AI pacing and YouTube flagging repetitive faceless content without strong narrative distinction.",
+   "angle": "Cinematic Indian folklore and nocturnal urban legends narrated in fluent English with psychological dread rather than cheap jump scares."
+  },
+  "dna": {
+   "structure": "0-3s disturbing visual hook and narrator warning; 4-40s three-stage escalations of dread; 41-55s unexpected twist ending with visual punchline.",
+   "title_formula": "The [Entity/Location] You Must Never [Action] at Night",
+   "thumbnails": "Macro view of uncanny humanoid eyes or dimly lit decaying haveli corridors with high contrast cool-warm rim lighting and a 2-word cryptic text.",
+   "gap": "Subtle, suspense-driven English narration of deep regional Indian folklore tailored for a global audience craving atmospheric depth over cartoonish gore."
+  },
+  "identity": {
+   "positioning": "The premier channel for atmospheric, English-narrated Indian folklore and eerie urban mysteries brought to life through slow-dread AI cinematography.",
+   "tone": [
+    "Atmospheric",
+    "Unsettling",
+    "Sophisticated"
+   ],
+   "avoid": "Cartoonish gore and screeching jump scares",
+   "viewer": "Young adult horror fans (18-34) who love r/nosleep, modern urban legends, and culturally rich supernatural storytelling.",
+   "series": "Midnight Protocols",
+   "series_title_formula": "Rule #[Number]: Never [Action] in [Location]"
+  },
+  "keywords": {
+   "primary": [
+    "horror story shorts",
+    "scary story time",
+    "indian horror story english",
+    "folklore horror stories",
+    "creepy story shorts"
+   ],
+   "long_tail": [
+    "indian horror story animated",
+    "folklore horror stories animated",
+    "mystery story shorts",
+    "haunted house story animated",
+    "scary stories to tell in the dark",
+    "creepy storytelling",
+    "folklore horror shorts",
+    "indian horror storytelling",
+    "scary story videos",
+    "mystery story narration"
+   ],
+   "questions": [
+    "is indian horror story real",
+    "why do scary stories scare us",
+    "what happened in the haunted haveli",
+    "who is the woman on the highway",
+    "what is folklore horror"
+   ],
+   "subtopics": [
+    "Nocturnal highway superstitions",
+    "Ancient haveli locked-room mysteries",
+    "Night shift healthcare urban legends"
+   ]
+  },
+  "plan": [
+   {
+    "format": 5,
+    "type": "search",
+    "keyword": "indian horror story english",
+    "idea": "A student uncovers an ancient village well sealed with iron chains, only to find fresh footprints leading out of it every midnight.",
+    "title": "The Cursed Well of Kuldhara: Indian Horror Story English"
+   },
+   {
+    "format": 3,
+    "type": "feed",
+    "keyword": "creepy story shorts",
+    "idea": "An IT employee takes the office elevator down at 2 AM, but the elevator screen displays floors that do not exist underground.",
+    "title": "The Elevator Kept Going Down Past Floor -4"
+   },
+   {
+    "format": 4,
+    "type": "search",
+    "keyword": "scary story time",
+    "idea": "A truck driver spots a solitary woman flagging down rides on a misty bypass, noticing in the rearview mirror that she runs alongside at 60 mph.",
+    "title": "Don't Stop on NH-44 at Night | Scary Story Time"
+   },
+   {
+    "format": 6,
+    "type": "feed",
+    "keyword": "creepy storytelling",
+    "idea": "A smart baby monitor repeatedly alerts parents to 'movement detected', showing a figure standing inches from the camera smiling backward.",
+    "title": "The Baby Monitor Detected Motion in the Empty Room"
+   },
+   {
+    "format": 2,
+    "type": "search",
+    "keyword": "folklore horror stories",
+    "idea": "An architect surveying a restored Rajasthani haveli discovers a locked courtyard where shadows move opposite to the sunlight.",
+    "title": "The Shadows Inside Haveli 9: Folklore Horror Stories"
+   },
+   {
+    "format": 1,
+    "type": "feed",
+    "keyword": "scary story videos",
+    "idea": "A woman answers midnight knocks at her door every night, until one evening she realizes the knocks are echoing from inside her wardrobe.",
+    "title": "The Knocks Weren't Coming From Outside the Door"
+   },
+   {
+    "format": 7,
+    "type": "search",
+    "keyword": "mystery story shorts",
+    "idea": "Four night-shift security guards clock out at 6:00 AM, but the digital logbook registers five fingerprints with identical timestamps.",
+    "title": "Can You Solve the 5th Guard Riddle? Mystery Story Shorts"
+   },
+   {
+    "format": 8,
+    "type": "feed",
+    "keyword": "horror story shorts",
+    "idea": "A midnight food courier receives a drop-off pin in the middle of a dense construction site where the customer's note simply says 'Behind you'.",
+    "title": "The Midnight Delivery Order That Nobody Placed"
+   },
+   {
+    "format": 3,
+    "type": "search",
+    "keyword": "horror story shorts",
+    "idea": "A resident nurse in an old ward responds to a ringing patient call button from a bed that was wheeled into the morgue two hours prior.",
+    "title": "Night Shift in Ward 4: Horror Story Shorts"
+   },
+   {
+    "format": 5,
+    "type": "feed",
+    "keyword": "folklore horror shorts",
+    "idea": "A village elder warns travelers never to answer someone calling their real name near the old banyan tree after sundown.",
+    "title": "If the Banyan Tree Calls Your Name, Don't Turn Around"
+   },
+   {
+    "format": 2,
+    "type": "search",
+    "keyword": "haunted house story",
+    "idea": "A young couple buys an ancestral bungalow in Shimla at half price, only to discover painted family portraits whose expressions change every hour.",
+    "title": "The Whispering Walls: A Haunted House Story"
+   },
+   {
+    "format": 4,
+    "type": "feed",
+    "keyword": "indian horror story shorts",
+    "idea": "A lone passenger on a midnight sleeper train notices the person in the top berth has had their bare feet turned completely backward all night.",
+    "title": "The Passenger in Berth 47 Never Woke Up"
+   }
+  ],
+  "breakout": "Short #2 ('The Elevator Kept Going Down Past Floor -4') has the highest breakout potential. Urban lift horrors provide an immediate universal claustrophobic trigger within the first second, leverage relatable corporate office environments, and build intense micro-suspense that compels viewers to rewatch to inspect the elevator indicator details.",
+  "at": "20261223",
+  "used": 1,
+  "formats": [
+   "AI mini movie: suspense / mystery with a shocking last line",
+   "AI mini movie: horror story (spooky, not gory) set in an Indian village or old haveli",
+   "horror story in a city: a lift, a flat, a hostel, a hospital night shift or a metro, with a twist",
+   "highway / train / bus horror story at night, told like it really happened to the narrator",
+   "Indian folk horror: chudail, bhoot, pishach, daayan or a cursed well / tree from village stories",
+   "psychological thriller: something is wrong at home (a phone call, a CCTV clip, a mirror), last-line twist",
+   "mystery puzzle: a strange case with clues, and the viewer must guess the answer in the comments",
+   "today's trend turned into an original horror or suspense story (use one of today's top searched topics in India as the setting, never real people)"
+  ]
  }
 }

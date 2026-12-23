@@ -779,7 +779,7 @@
   "views": 1,
   "likes": 1,
   "comments": 0,
-  "score": 1.5
+  "score": 1.4
  },
  {
   "date": "20261210-0350",
@@ -926,6 +926,29 @@
   "idea": {
    "type": "search",
    "keyword": "highway horror story in hindi"
+  },
+  "views": 0,
+  "likes": 0,
+  "comments": 0,
+  "score": 0.0
+ },
+ {
+  "date": "20261223-0340",
+  "kind": "short",
+  "lang": "en",
+  "format": "Indian folk horror: chudail, bhoot, pishach, daayan or a cursed well / tree from village stories",
+  "title": "The Cursed Well of Kuldhara: Indian Horror Story English #shorts",
+  "seconds": 46.4,
+  "pictures": {
+   "reused": 1,
+   "pollinations": 9
+  },
+  "voice": "edge",
+  "youtube": "dP5bkYyVNfw",
+  "file": "short-20261223-0340.mp4",
+  "idea": {
+   "type": "search",
+   "keyword": "indian horror story english"
   }
  }
 ]
