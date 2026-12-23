@@ -779,7 +779,7 @@
   "views": 1,
   "likes": 1,
   "comments": 0,
-  "score": 1.4
+  "score": 1.3
  },
  {
   "date": "20261210-0350",
@@ -949,6 +949,24 @@
   "idea": {
    "type": "search",
    "keyword": "indian horror story english"
-  }
+  },
+  "views": 0,
+  "likes": 0,
+  "comments": 0,
+  "score": 0.0
+ },
+ {
+  "date": "20261223-1930",
+  "kind": "short",
+  "lang": "hi",
+  "format": "today's trend turned into an original horror or suspense story (use one of today's top searched topics in India as the setting, never real people)",
+  "title": "रात 3 बजे स्केच का चेहरा हिलने लगा! 😱 | Hindi Horror Story #shorts",
+  "seconds": 51.8,
+  "pictures": {
+   "pollinations": 9
+  },
+  "voice": "edge",
+  "youtube": "CGRfyp_uFNY",
+  "file": "short-20261223-1930.mp4"
  }
 ]
