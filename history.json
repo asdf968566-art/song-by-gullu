@@ -478,7 +478,7 @@
   "views": 2,
   "likes": 1,
   "comments": 0,
-  "score": 0.5
+  "score": 0.4
  },
  {
   "date": "20261108-1230",
@@ -989,6 +989,24 @@
   "idea": {
    "type": "feed",
    "keyword": "creepy story shorts"
-  }
+  },
+  "views": 0,
+  "likes": 0,
+  "comments": 0,
+  "score": 0.0
+ },
+ {
+  "date": "20261225-1910",
+  "kind": "short",
+  "lang": "hi",
+  "format": "today's trend turned into an original horror or suspense story (use one of today's top searched topics in India as the setting, never real people)",
+  "title": "होटल का कमरा नंबर 303 😱 | Horror Story #shorts",
+  "seconds": 48.3,
+  "pictures": {
+   "pollinations": 10
+  },
+  "voice": "edge",
+  "youtube": "_UKbf1mylUQ",
+  "file": "short-20261225-1910.mp4"
  }
 ]
