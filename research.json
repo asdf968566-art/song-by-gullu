@@ -326,5 +326,167 @@
    "mystery puzzle: a strange case with clues, and the viewer must guess the answer in the comments",
    "today's trend turned into an original horror or suspense story (use one of today's top searched topics in India as the setting, never real people)"
   ]
+ },
+ "en-long": {
+  "niche": {
+   "scores": {
+    "monetization": 7,
+    "demand": 9,
+    "competition": 6,
+    "longevity": 9,
+    "production": 8
+   },
+   "total": 39,
+   "risk": "YouTube flagging repetitive AI-generated visuals or robotic narration as reused or low-value content.",
+   "angle": "High-production English-narrated Indian folk horror and localized atmospheric hauntings with cinematic slow-burn pacing."
+  },
+  "dna": {
+   "structure": "Cold open hook (first 20s) establishing imminent dread -> slow ambient worldbuilding -> rising investigation/climax -> unexpected psychological or supernatural twist.",
+   "title_formula": "[Entity/Place Name] | [Shocking Detail or Direct Warning] | [Target Search Keyword]",
+   "thumbnails": "Dark moody atmospheric palette, glowing eyes or shadowy silhouette in a doorway/village road, high contrast, maximum 3 words of text.",
+   "gap": "Cinematic, slow-moving Indian folklore horror narrated entirely in eloquent, immersive English rather than Hindi or cartoonish 2D animation."
+  },
+  "identity": {
+   "positioning": "The premier cinematic AI storyteller delivering sophisticated Indian folklore and psychological horror in English.",
+   "tone": [
+    "Eerie",
+    "Atmospheric",
+    "Calm"
+   ],
+   "avoid": "Campy jump-scares",
+   "viewer": "Global horror and mystery enthusiasts aged 18-35 fascinated by regional mythology, uncanny folklore, and late-night dark narrative storytelling.",
+   "series": "Chronicles of Haunted India",
+   "series_title_formula": "Haunted India: The [Entity or Location] of [State/Region]"
+  },
+  "keywords": {
+   "primary": [
+    "indian horror story english",
+    "folklore horror stories",
+    "haunted house story",
+    "scary story podcast",
+    "creepy storytelling"
+   ],
+   "long_tail": [
+    "indian horror story podcast",
+    "indian horror storytelling",
+    "folklore horror stories animated",
+    "mystery story narration",
+    "creepy story animated",
+    "scary stories to tell in the dark",
+    "haunted house story animated",
+    "mystery story for sleep",
+    "indian horror story real",
+    "scary story time"
+   ],
+   "questions": [
+    "what is the scariest indian horror story",
+    "why are village folklore horror stories so scary",
+    "who haunts the abandoned haveli",
+    "is this the creepiest haunted house story",
+    "what happened on the deserted highway"
+   ],
+   "subtopics": [
+    "Indian folklore entities (Chudail, Daayan, Yakshini)",
+    "Cursed colonial and royal architecture",
+    "Deserted nocturnal highway encounters"
+   ]
+  },
+  "plan": [
+   {
+    "format": 1,
+    "type": "search",
+    "keyword": "indian horror story english",
+    "idea": "An architectural historian camps overnight in a 16th-century fortress and realizes the echo inside the central dome repeats tomorrow's screams.",
+    "title": "The Whispering Fort of Malwa | Indian Horror Story English"
+   },
+   {
+    "format": 5,
+    "type": "feed",
+    "keyword": "folklore horror stories",
+    "idea": "A city surveyor cutting down an ancient banyan tree outside a dry village awakens a guardian daayan that claims the villagers' shadows.",
+    "title": "Never Cut the Sacred Root: An Indian Folk Horror Nightmare"
+   },
+   {
+    "format": 2,
+    "type": "search",
+    "keyword": "haunted house story",
+    "idea": "A young couple buys an antique ancestral haveli, only to find that locked inner rooms reposition themselves every night at 3 AM.",
+    "title": "The Haveli with Moving Walls | Haunted House Story"
+   },
+   {
+    "format": 3,
+    "type": "feed",
+    "keyword": "mystery story narration",
+    "idea": "A detective examines dashcam footage of an empty tollbooth where night-shift workers vanish into thin air right before headlights cross.",
+    "title": "Toll Booth 7 Never Lets You Pass | Atmospheric Mystery"
+   },
+   {
+    "format": 5,
+    "type": "search",
+    "keyword": "folklore horror stories animated",
+    "idea": "A solo traveler on an unpaved forest bypass picks up a woman whose backward-facing feet are hidden beneath her ornate wedding sari.",
+    "title": "The Chudail of Sal Forest | Folklore Horror Stories Animated"
+   },
+   {
+    "format": 4,
+    "type": "feed",
+    "keyword": "creepy story podcast",
+    "idea": "A software engineer working late on the 14th floor of a cyber hub building hears typing from an unleased, completely glassed-in office.",
+    "title": "The Night Shift Cubicle Was Never Empty"
+   },
+   {
+    "format": 1,
+    "type": "search",
+    "keyword": "indian horror storytelling",
+    "idea": "A foggy hill station boarding school unseals an attic library containing journals written in students' handwriting before they were born.",
+    "title": "The Boarding School in the Clouds | Indian Horror Storytelling"
+   },
+   {
+    "format": 2,
+    "type": "feed",
+    "keyword": "creepy storytelling",
+    "idea": "A long-distance truck driver continuously spots the exact same wooden tea stall every twenty miles along a barren national bypass.",
+    "title": "The Highway Tea Stall That Follows You"
+   },
+   {
+    "format": 4,
+    "type": "search",
+    "keyword": "mystery story for sleep",
+    "idea": "A resident doctor covering an old hospital wing discovers patient charts documenting treatments administered by a staff deceased for forty years.",
+    "title": "Ward 4B After Midnight | Dark Mystery Story Narration"
+   },
+   {
+    "format": 5,
+    "type": "feed",
+    "keyword": "scary stories to tell in the dark",
+    "idea": "A village well cursed by a drought-era sacrifice demands a secret confession from anyone who dares to drink its crystal-clear water.",
+    "title": "Do Not Speak Into the Stepwell: A Cursed Village Tale"
+   },
+   {
+    "format": 1,
+    "type": "search",
+    "keyword": "indian horror story podcast",
+    "idea": "A backpacker visits an uninhabited desert ghost town and finds that the sand drifts into lifelike human silhouettes by sunset.",
+    "title": "The Vanished Town of Kuldhar | Indian Horror Story Podcast"
+   },
+   {
+    "format": 3,
+    "type": "feed",
+    "keyword": "scary story videos",
+    "idea": "A young tenant realizes the peep-hole in his new studio door looks into his own apartment from the outside wall.",
+    "title": "The Peephole Facing Inward: Apartment 302"
+   }
+  ],
+  "breakout": "Plan item 2 ('Never Cut the Sacred Root: An Indian Folk Horror Nightmare') has the highest breakout potential because folk horror featuring indigenous supernatural entities (like the daayan) combined with primal taboo violations generates immense feed curiosity, high click-through rates, and strong audience retention across both global horror fans and the massive diaspora searching for authentic folklore.",
+  "at": "20261226",
+  "used": 1,
+  "formats": [
+   "series:Haunted India",
+   "horror",
+   "mystery",
+   "city-horror",
+   "folk-horror",
+   "trend"
+  ]
  }
 }

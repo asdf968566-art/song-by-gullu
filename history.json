@@ -779,7 +779,7 @@
   "views": 1,
   "likes": 1,
   "comments": 0,
-  "score": 1.2
+  "score": 1.1
  },
  {
   "date": "20261210-0350",
@@ -1007,6 +1007,31 @@
   },
   "voice": "edge",
   "youtube": "_UKbf1mylUQ",
-  "file": "short-20261225-1910.mp4"
+  "file": "short-20261225-1910.mp4",
+  "views": 0,
+  "likes": 0,
+  "comments": 0,
+  "score": 0.0
+ },
+ {
+  "date": "20261226-2108",
+  "kind": "long",
+  "lang": "en",
+  "format": "series:Haunted India",
+  "title": "Haunted India #1: Malwa Fort | The Echo That Answers Tomorrow",
+  "seconds": 671.3,
+  "pictures": {
+   "pollinations": 62
+  },
+  "voice": "edge",
+  "youtube": "RkLhIfG6hoo",
+  "file": "long-20261226-2108.mp4",
+  "idea": {
+   "type": "search",
+   "keyword": "indian horror story english"
+  },
+  "series": "Haunted India",
+  "episode": 1,
+  "recap": "Architectural historian Kabir Sen investigated the temporal acoustic dome of Malwa Fort, discovering it echoes sounds from 24 hours into the future. After fulfilling his own recorded scream through an unavoidable accident, his gear recorded the impending doom of his morning search party."
  }
 ]
