@@ -1054,6 +1054,32 @@
   "idea": {
    "type": "search",
    "keyword": "scary story time"
-  }
+  },
+  "views": 4,
+  "likes": 0,
+  "comments": 0,
+  "score": 4.0
+ },
+ {
+  "date": "20261227-1249",
+  "kind": "long",
+  "lang": "hi",
+  "format": "series:Bhootiya Haveli",
+  "title": "Bhootiya Haveli Episode 4 | पूर्व की हवेली और लाल रोशनी का खौफ 😱",
+  "seconds": 708.0,
+  "pictures": {
+   "reused": 12,
+   "pollinations": 45
+  },
+  "voice": "edge+gtts",
+  "youtube": "Wj4c1Cdaadw",
+  "file": "long-20261227-1249.mp4",
+  "idea": {
+   "type": "search",
+   "keyword": "haveli horror story"
+  },
+  "series": "Bhootiya Haveli",
+  "episode": 4,
+  "recap": "In Episode 4, structural engineer Vikrant breaks into the locked East Wing of Gulabgarh Haveli, discovering an electrical grid powered by a dark 1974 ritualistic heart core. As midnight strikes, possessed Aarav triggers a crimson power overload, causing the East Wing floor to collapse into an uncharted subterranean cavern."
  }
 ]

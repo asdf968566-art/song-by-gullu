@@ -488,5 +488,167 @@
    "folk-horror",
    "trend"
   ]
+ },
+ "hi-long": {
+  "niche": {
+   "scores": {
+    "monetization": 6,
+    "demand": 9,
+    "competition": 4,
+    "longevity": 8,
+    "production": 8
+   },
+   "total": 35,
+   "risk": "High saturation of low-quality cartoon horror and potential yellow monetization icon flags if themes cross into extreme gore or violence.",
+   "angle": "Cinematic psychological and folk horror powered by photorealistic AI visuals and immersive sound design, targeting young adults rather than kids cartoon tropes."
+  },
+  "dna": {
+   "structure": "30-second tense hook -> 2-minute grounded setting & character setup -> 4-minute escalating uncanny anomalies -> 2-minute intense climax twist -> 1-minute lingering unresolved mystery.",
+   "title_formula": "[Entity/Location] Ka Khauf: [Scary Detail or Time Hook] 😱 | [Genre Tag]",
+   "thumbnails": "High-contrast photorealistic AI visual featuring a creepy close-up human/entity expression, misty atmospheric lighting, and big bright Hindi text hook (2-3 words).",
+   "gap": "Mature, highly atmospheric storytelling with realistic Indian settings and deep suspense instead of repetitive cartoon animation or cheap jump scares."
+  },
+  "identity": {
+   "positioning": "The premier destination for immersive, cinematic AI-rendered horror and suspense stories grounded in Indian lore and urban legends.",
+   "tone": [
+    "atmospheric",
+    "chilling",
+    "suspenseful"
+   ],
+   "avoid": "cartoonish slapstick and over-the-top bloody gore",
+   "viewer": "Indian horror enthusiasts aged 18-35 who enjoy late-night audio stories, urban legends, and psychological thrillers.",
+   "series": "Bhootiya Haveli: Shapit Haveli Ke Kisse",
+   "series_title_formula": "Bhootiya Haveli Episode [X] | [Specific Ghostly Event or Mystery Hook] 😱"
+  },
+  "keywords": {
+   "primary": [
+    "bhoot ki kahani",
+    "horror story hindi",
+    "darawni kahaniya",
+    "chudail ki kahani",
+    "haveli horror story"
+   ],
+   "long_tail": [
+    "highway horror story in hindi",
+    "suspense thriller story hindi",
+    "darawni kahaniya real story",
+    "haveli horror story hindi",
+    "chudail ki kahaniyan daravani",
+    "suspense story in hindi animated",
+    "bhoot ki kahani khatarnak",
+    "horror story hindi new",
+    "daravani kahaniyan hindi",
+    "highway 33 horror story"
+   ],
+   "questions": [
+    "chudail ki kahaniyan batao",
+    "bhoot ki kahani bataiye",
+    "haveli horror story hindi mein kya hai",
+    "highway horror story real hai ya nakli",
+    "suspense story hindi me kaise dekhen"
+   ],
+   "subtopics": [
+    "Highway 33 night paranormal encounters",
+    "Cursed royal haveli basements and ancestral relics",
+    "Night shift horror in modern Indian office towers"
+   ]
+  },
+  "plan": [
+   {
+    "format": 1,
+    "type": "search",
+    "keyword": "haveli horror story",
+    "idea": "A structural engineer enters the locked East Wing of an ancestral estate to discover why no light stays lit past midnight.",
+    "title": "Bhootiya Haveli Episode 4 | पूर्व की हवेली और लाल रोशनी का खौफ 😱"
+   },
+   {
+    "format": 5,
+    "type": "feed",
+    "keyword": "chudail ki kahaniyan daravani",
+    "idea": "A village groom breaks the taboo of crossing the old banyan tree during sunset and brings home something wearing his bride's clothes.",
+    "title": "उल्टे पैरों वाली दुल्हन: शादी की रात का खौफनाक सच 😱 | Folk Horror AI Film"
+   },
+   {
+    "format": 2,
+    "type": "search",
+    "keyword": "highway horror story in hindi",
+    "idea": "A solo long-haul truck driver keeps picking up the same hitchhiker at three consecutive toll plazas along Highway 33.",
+    "title": "हाईवे 33 का रहस्य: रात 2 बजे का मुसाफिर 🚛😱 | Highway Horror Story in Hindi"
+   },
+   {
+    "format": 4,
+    "type": "feed",
+    "keyword": "horror story hindi new",
+    "idea": "A night-shift security guard discovers that the CCTV feed of floor 13 shows passengers entering an elevator that doesn't exist.",
+    "title": "13वीं मंजिल की लिफ्ट: रात 3 बजे का सच 🏢😱 | Hindi City Horror AI Movie"
+   },
+   {
+    "format": 3,
+    "type": "search",
+    "keyword": "suspense thriller story hindi",
+    "idea": "A crime reporter receives an anonymous audio cassette predicting local mysteries 12 hours before they happen.",
+    "title": "आखिरी कॉल की रिकॉर्डिंग: खौफनाक मर्डर मिस्ट्री 📞😱 | Suspense Thriller Story Hindi"
+   },
+   {
+    "format": 5,
+    "type": "feed",
+    "keyword": "darawni kahaniya real story",
+    "idea": "A deep-well digger in a drought-stricken village unearths a sealed brass urn bearing ancient dark glyphs.",
+    "title": "सूखे कुएं का शैतान: जब जमीन के नीचे से आई चीख 🔥😱 | Indian Folk Horror"
+   },
+   {
+    "format": 1,
+    "type": "search",
+    "keyword": "bhoot ki kahani khatarnak",
+    "idea": "The family uncovers a hidden portrait in the haveli where the eyes move to match the person currently looking at it.",
+    "title": "Bhootiya Haveli Episode 5 | जिंदा पेंटिंग और गायब होता परिवार 😱"
+   },
+   {
+    "format": 2,
+    "type": "feed",
+    "keyword": "daravani kahaniyan hindi",
+    "idea": "A passenger takes the last local night bus, only to realize none of the other passengers have a shadow under the overhead lights.",
+    "title": "आखिरी नाइट बस: बिना साए वाले मुसाफिर 🚌😱 | Darawni Kahani Hindi AI Film"
+   },
+   {
+    "format": 4,
+    "type": "search",
+    "keyword": "suspense story in hindi animated",
+    "idea": "A tenant moves into a surprisingly cheap apartment, only to find the bathroom mirror reflecting an extra locked room.",
+    "title": "कमरा नंबर 404 का आईना: बंद दरवाजे का सच 🚪😱 | Suspense Story in Hindi"
+   },
+   {
+    "format": 5,
+    "type": "feed",
+    "keyword": "chudail ki kahani",
+    "idea": "A forest guard tracks a lost child into the dense jungle, following a sweet lullaby that changes into a screeching roar.",
+    "title": "काले जंगल की डायन: रात की लोरी का भयानक सच 🌲😱 | AI Horror Movie"
+   },
+   {
+    "format": 2,
+    "type": "search",
+    "keyword": "highway 33 horror story",
+    "idea": "A mechanic stranded on a deserted stretch of road finds a broken car with an engine that runs without any fuel or driver.",
+    "title": "हाईवे 33 की लावारिस कार: रात 1:15 बजे की दस्तक 🚗😱 | Highway 33 Horror Story"
+   },
+   {
+    "format": 3,
+    "type": "feed",
+    "keyword": "suspense story hindi",
+    "idea": "A radio jockey receiving live caller stories gets a call from someone describing the DJ's exact studio setup in real-time.",
+    "title": "रेडियो स्टेशन पर खौफनाक कॉल: लाइव शो का आखिरी रहस्य 🎙️😱 | Suspense Story Hindi"
+   }
+  ],
+  "breakout": "Item 3 ('हाईवे 33 का रहस्य: रात 2 बजे का मुसाफिर 🚛😱 | Highway Horror Story in Hindi') has the highest breakout potential. It targets strong high-intent search queries like 'highway horror story in hindi' and 'highway 33 horror story', paired with a universally unsettling hitchhiker premise that generates high click-through rates and strong viewer retention on feed recommendations.",
+  "at": "20261227",
+  "used": 1,
+  "formats": [
+   "series:Bhootiya Haveli",
+   "horror",
+   "mystery",
+   "city-horror",
+   "folk-horror",
+   "trend"
+  ]
  }
 }
