@@ -779,7 +779,7 @@
   "views": 1,
   "likes": 1,
   "comments": 0,
-  "score": 1.1
+  "score": 1.0
  },
  {
   "date": "20261210-0350",
@@ -1055,10 +1055,10 @@
    "type": "search",
    "keyword": "scary story time"
   },
-  "views": 4,
+  "views": 7,
   "likes": 0,
   "comments": 0,
-  "score": 4.0
+  "score": 3.8
  },
  {
   "date": "20261227-1249",
@@ -1080,6 +1080,24 @@
   },
   "series": "Bhootiya Haveli",
   "episode": 4,
-  "recap": "In Episode 4, structural engineer Vikrant breaks into the locked East Wing of Gulabgarh Haveli, discovering an electrical grid powered by a dark 1974 ritualistic heart core. As midnight strikes, possessed Aarav triggers a crimson power overload, causing the East Wing floor to collapse into an uncharted subterranean cavern."
+  "recap": "In Episode 4, structural engineer Vikrant breaks into the locked East Wing of Gulabgarh Haveli, discovering an electrical grid powered by a dark 1974 ritualistic heart core. As midnight strikes, possessed Aarav triggers a crimson power overload, causing the East Wing floor to collapse into an uncharted subterranean cavern.",
+  "views": 0,
+  "likes": 0,
+  "comments": 0,
+  "score": 0.0
+ },
+ {
+  "date": "20261228-2310",
+  "kind": "short",
+  "lang": "hi",
+  "format": "today's trend turned into an original horror or suspense story (use one of today's top searched topics in India as the setting, never real people)",
+  "title": "कोहरे का भयानक सच 😱 | Winter Highway Horror #shorts",
+  "seconds": 51.8,
+  "pictures": {
+   "pollinations": 10
+  },
+  "voice": "edge",
+  "youtube": "tG3WIyJHVao",
+  "file": "short-20261228-2310.mp4"
  }
 ]
