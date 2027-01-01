@@ -1058,7 +1058,7 @@
   "views": 7,
   "likes": 0,
   "comments": 0,
-  "score": 1.9
+  "score": 1.4
  },
  {
   "date": "20261227-1249",
@@ -1102,7 +1102,7 @@
   "views": 1,
   "likes": 0,
   "comments": 0,
-  "score": 0.5
+  "score": 0.3
  },
  {
   "date": "20261230-0341",
@@ -1142,6 +1142,28 @@
   "idea": {
    "type": "feed",
    "keyword": "suspense story hindi"
+  },
+  "views": 1,
+  "likes": 0,
+  "comments": 0,
+  "score": 0.8
+ },
+ {
+  "date": "20270101-0403",
+  "kind": "short",
+  "lang": "en",
+  "format": "AI mini movie: horror story (spooky, not gory) set in an Indian village or old haveli",
+  "title": "Haveli 9: Folklore Horror Stories #shorts",
+  "seconds": 44.5,
+  "pictures": {
+   "pollinations": 10
+  },
+  "voice": "edge",
+  "youtube": "1-OHdBkcWTQ",
+  "file": "short-20270101-0403.mp4",
+  "idea": {
+   "type": "search",
+   "keyword": "folklore horror stories"
   }
  }
 ]
