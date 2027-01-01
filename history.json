@@ -779,7 +779,7 @@
   "views": 1,
   "likes": 1,
   "comments": 0,
-  "score": 0.9
+  "score": 0.8
  },
  {
   "date": "20261210-0350",
@@ -1058,7 +1058,7 @@
   "views": 7,
   "likes": 0,
   "comments": 0,
-  "score": 1.4
+  "score": 1.2
  },
  {
   "date": "20261227-1249",
@@ -1146,7 +1146,7 @@
   "views": 1,
   "likes": 0,
   "comments": 0,
-  "score": 0.8
+  "score": 0.5
  },
  {
   "date": "20270101-0403",
@@ -1164,6 +1164,28 @@
   "idea": {
    "type": "search",
    "keyword": "folklore horror stories"
+  },
+  "views": 0,
+  "likes": 0,
+  "comments": 0,
+  "score": 0.0
+ },
+ {
+  "date": "20270101-2057",
+  "kind": "short",
+  "lang": "hi",
+  "format": "AI mini movie: horror story (spooky, not gory) set in an Indian village or old haveli",
+  "title": "haveli horror kahani 😱 | शापित हवेली की चाय #shorts",
+  "seconds": 44.1,
+  "pictures": {
+   "pollinations": 10
+  },
+  "voice": "edge",
+  "youtube": "MbjRM6oMqrY",
+  "file": "short-20270101-2057.mp4",
+  "idea": {
+   "type": "search",
+   "keyword": "haveli horror kahani"
   }
  }
 ]
